@@ -122,6 +122,14 @@
     });
   }
 
+  // ── 동의 전체 선택 ──
+  const all = $('#agreeAll');
+  if (all) {
+    const ones = $$('.agree-one');
+    all.addEventListener('change', () => ones.forEach(o => { o.checked = all.checked; }));
+    ones.forEach(o => o.addEventListener('change', () => { all.checked = ones.every(x => x.checked); }));
+  }
+
   // ── 광고 접수창 ──
   const form = $('#adForm');
   if (!form) return;

@@ -323,3 +323,11 @@ a[href^="tel:"],.btn-call{direction:ltr;unicode-bidi:isolate}
 .privacy-note{display:flex;align-items:center;gap:12px;background:#fff8e1;border:2px solid #f5b400;border-radius:10px;padding:14px 16px;margin:0 0 14px}
 .privacy-note .pn-ic{flex:none;width:40px;height:40px;border-radius:50%;background:#f5b400;display:grid;place-items:center;font-size:1.2rem}
 .privacy-note p{margin:0;display:flex;flex-direction:column;gap:2px}.privacy-note b{font-size:1.08rem;font-weight:800;color:#7a4b00}.privacy-note small{color:#8a6a1f;font-size:.86rem}
+/* 개인정보 동의 */
+.consent{border:1px solid var(--line);border-radius:10px;padding:4px 14px;margin-top:6px;background:#fff}
+.consent-all{display:flex;align-items:center;gap:8px;padding:12px 0;border-bottom:1px solid var(--line);font-size:1rem;cursor:pointer}.consent-all input{width:20px;height:20px}
+.consent-item{padding:10px 0;border-bottom:1px solid var(--line)}.consent-item:last-child{border:0}.consent-item .check{margin:0!important}
+.consent .req{font-style:normal;color:var(--red);font-weight:800;margin-right:2px}
+.consent details{margin:6px 0 0 26px}.consent summary{cursor:pointer;color:var(--muted);font-size:.85rem}
+.consent-tbl{width:100%;border-collapse:collapse;font-size:.84rem;margin-top:8px}.consent-tbl th,.consent-tbl td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}.consent-tbl th{background:var(--bg2);width:92px;font-weight:600}
+.consent p{font-size:.8rem;margin:6px 0 0}
