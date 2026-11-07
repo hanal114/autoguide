@@ -367,3 +367,21 @@ a[href^="tel:"],.btn-call{direction:ltr;unicode-bidi:isolate}
 @media(max-width:1360px){.hdr .venture-badge{display:none}}
 @media(max-width:1080px){.main-nav{display:none}}
 .main-nav{min-width:0;flex-wrap:nowrap;overflow:hidden}
+
+/* 이용방법 */
+.howto{padding:56px 0;background:var(--bg2)}
+.how-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:20px}
+.how-card{background:#fff;border-radius:16px;overflow:hidden;display:flex;flex-direction:column;border:1.5px solid #d5def5}
+.how-e{border-color:#f0dfa8}
+.how-head{padding:18px 22px;background:var(--pri);color:#fff;display:flex;flex-direction:column;gap:2px}
+.how-e .how-head{background:#f5b301;color:#0b1f4d}
+.how-head small{font-size:.8rem;font-weight:700;opacity:.9}.how-head b{font-size:1.5rem;font-weight:900;line-height:1.25}.how-head span{font-size:.86rem}
+.how-steps{list-style:none;margin:0;padding:18px 20px 4px;display:flex;flex-direction:column;gap:14px}
+.how-steps li{display:flex;gap:12px}
+.how-steps em{flex:none;width:30px;height:30px;border-radius:50%;background:var(--pri);color:#fff;font-style:normal;font-weight:900;display:flex;align-items:center;justify-content:center;font-size:.92rem}
+.how-e .how-steps em{background:#0b1f4d;color:#ffd666}
+.how-steps b{display:block;font-size:1rem;font-weight:800;line-height:1.4}
+.how-steps p{margin:2px 0 0;font-size:.9rem;color:var(--ink2);line-height:1.55;word-break:keep-all}
+.how-warn{margin:14px 20px 12px;padding:10px 12px;border-radius:10px;background:#fff1f1;border:1.5px solid #e5484d;color:#c4161c;font-weight:800;font-size:.9rem;word-break:keep-all}
+.how-card .btn-block{margin:0 20px 20px;width:auto}
+@media(max-width:760px){.how-grid{grid-template-columns:1fr}.howto{padding:40px 0}}
