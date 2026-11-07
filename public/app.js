@@ -21,6 +21,21 @@
     });
   });
 
+  // ── 메인 차종 검색 ──
+  const hs = $('#heroSearch');
+  if (hs) {
+    const models = JSON.parse(hs.dataset.models), hi = $('#heroInput'), box = $('#heroSuggest');
+    const nz = s => s.toLowerCase().replace(/[\s()·-]/g, '');
+    const find = q => { q = nz(q); return q ? models.filter(m => nz(m[0] + m[2]).includes(q)).slice(0, 8) : []; };
+    hi.addEventListener('input', () => {
+      const r = find(hi.value);
+      box.innerHTML = r.map(m => `<a href="/car/${m[1]}"><b>${m[0]}</b><small>${m[2]}</small></a>`).join('') || (hi.value ? '<p>검색 결과가 없습니다</p>' : '');
+      box.classList.toggle('open', !!hi.value);
+    });
+    hs.addEventListener('submit', e => { const r = find(hi.value); if (r.length) { e.preventDefault(); location.href = '/car/' + r[0][1]; } else if (!hi.value) { e.preventDefault(); location.hash = 'catalog'; } });
+    document.addEventListener('click', e => { if (!hs.contains(e.target)) box.classList.remove('open'); });
+  }
+
   // ── 삭제 확인 ──
   document.addEventListener('submit', e => { const f = e.target; if (f.dataset.confirm && !confirm(f.dataset.confirm)) e.preventDefault(); });
 
