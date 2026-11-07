@@ -82,6 +82,46 @@
     r.readAsDataURL(f);
   });
 
+  // ── 가격확정 요청서 (사진 10장 자동 축소 후 전송) ──
+  const qf = $('#quoteForm');
+  if (qf) {
+    const photos = []; const MAX = 10;
+    const thumbs = $('#qThumbs'), info = $('#qPhotoInfo'), status = $('#qStatus'), btn = $('#qSubmit');
+    const draw = () => {
+      thumbs.innerHTML = photos.map((p, i) => `<div class="th"><img src="${p}" alt=""><button type="button" data-i="${i}" aria-label="삭제">✕</button>${i === 0 ? '<em>대표</em>' : ''}</div>`).join('');
+      info.textContent = photos.length + ' / ' + MAX + '장';
+    };
+    thumbs.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { photos.splice(+b.dataset.i, 1); draw(); } });
+    const shrink = f => new Promise(ok => {
+      const r = new FileReader();
+      r.onload = () => { const img = new Image(); img.onload = () => {
+        const k = Math.min(1, 1600 / Math.max(img.width, img.height));
+        const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); ok(c.toDataURL('image/jpeg', 0.82));
+      }; img.onerror = () => ok(null); img.src = r.result; };
+      r.readAsDataURL(f);
+    });
+    $('#qPhotos').addEventListener('change', async e => {
+      const files = [...e.target.files].slice(0, MAX - photos.length);
+      status.textContent = '사진 준비 중...';
+      for (const f of files) { const d = await shrink(f); if (d) photos.push(d); draw(); }
+      status.textContent = photos.length ? '정보를 입력하고 요청을 보내세요' : '사진을 선택하세요';
+      e.target.value = '';
+    });
+    qf.addEventListener('submit', async e => {
+      e.preventDefault();
+      if (!photos.length) { status.textContent = '사진을 1장 이상 올려주세요'; return; }
+      const fd = new FormData(qf); const data = { photos };
+      for (const [k, v] of fd.entries()) { if (k === 'options') (data.options = data.options || []).push(v); else data[k] = v; }
+      btn.disabled = true; status.textContent = '보내는 중... (사진 ' + photos.length + '장)';
+      try {
+        const r = await fetch(BASE + qf.dataset.action, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+        const j = await r.json();
+        if (j.ok) location.href = j.url; else { status.textContent = j.error || '오류가 발생했습니다'; btn.disabled = false; }
+      } catch (err) { status.textContent = '전송 실패 — 네트워크를 확인하세요'; btn.disabled = false; }
+    });
+  }
+
   // ── 광고 접수창 ──
   const form = $('#adForm');
   if (!form) return;

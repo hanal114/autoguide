@@ -9,6 +9,7 @@ const V = require('./lib/views');
 const A = require('./lib/admin');
 const i18n = require('./lib/i18n');
 const TR = require('./lib/translate');
+const Q = require('./lib/quotes');
 
 db.load();
 const PORT = process.env.PORT || 3000;
@@ -83,6 +84,7 @@ async function route(req, res, url, p) {
   const uid = session(req, 'ag');
   let user = uid ? db.user(uid) : null;
   if (user && user.status === 'blocked') user = null;
+  if (user && user.type === 'exporter') user._qpending = Q.pendingCount(user.id);
   const isAdmin = session(req, 'agadm') === 'admin';
   const d = db.get();
 
@@ -93,13 +95,14 @@ async function route(req, res, url, p) {
   }
 
   // 정적 파일
+  if (p.startsWith('/uploads/q/')) return serveFile(res, path.join(db.UPLOAD_DIR, 'q', path.basename(p)), 'private, max-age=86400');
   if (p.startsWith('/uploads/')) return serveFile(res, path.join(db.UPLOAD_DIR, path.basename(p)), 'public, max-age=86400');
   if (/^\/(style\.css|app\.js|img\/[\w.-]+)$/.test(p)) return serveFile(res, path.join(PUBLIC, p), 'public, max-age=604800');
   if (p === '/favicon.ico') return serveFile(res, path.join(PUBLIC, 'img/favicon.svg'), 'public, max-age=604800');
   if (p === '/healthz') return send(res, 200, 'ok', 'text/plain');
 
   // 검색엔진·AI용
-  if (p === '/robots.txt') return send(res, 200, `User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /my\nDisallow: /login\nDisallow: /register\n\n# AI 검색 허용\nUser-agent: GPTBot\nAllow: /\nUser-agent: OAI-SearchBot\nAllow: /\nUser-agent: ChatGPT-User\nAllow: /\nUser-agent: ClaudeBot\nAllow: /\nUser-agent: Claude-SearchBot\nAllow: /\nUser-agent: PerplexityBot\nAllow: /\nUser-agent: Google-Extended\nAllow: /\nUser-agent: Yeti\nAllow: /\n\nSitemap: ${V.abs('/sitemap.xml')}\n`, 'text/plain; charset=utf-8');
+  if (p === '/robots.txt') return send(res, 200, `User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /my\nDisallow: /login\nDisallow: /register\nDisallow: /quote\nDisallow: /uploads/q/\n\n# AI 검색 허용\nUser-agent: GPTBot\nAllow: /\nUser-agent: OAI-SearchBot\nAllow: /\nUser-agent: ChatGPT-User\nAllow: /\nUser-agent: ClaudeBot\nAllow: /\nUser-agent: Claude-SearchBot\nAllow: /\nUser-agent: PerplexityBot\nAllow: /\nUser-agent: Google-Extended\nAllow: /\nUser-agent: Yeti\nAllow: /\n\nSitemap: ${V.abs('/sitemap.xml')}\n`, 'text/plain; charset=utf-8');
   if (p === '/sitemap.xml') return send(res, 200, sitemap(), 'application/xml; charset=utf-8');
   if (p === '/rss.xml') return send(res, 200, rss(), 'application/rss+xml; charset=utf-8');
   if (p === '/llms.txt') return send(res, 200, llms(), 'text/plain; charset=utf-8');
@@ -112,7 +115,8 @@ async function route(req, res, url, p) {
   if ((m = p.match(/^\/car\/([a-z0-9-]+)\/([a-z0-9-]+)\/(\d{4})$/))) {
     const mo = db.model(m[1]); const g = db.genOf(mo, m[2]); const y = Number(m[3]);
     if (!mo || !g || !g.years.includes(y)) return notFound(res, user);
-    return send(res, 200, V.yearPage(mo, g, y, user));
+    const myTokens = (cookies(req).agq || '').split(',').concat(user ? Q.list().filter(x => x.userId === user.id).map(x => x.token) : []);
+    return send(res, 200, V.yearPage(mo, g, y, user, Q.yearBox(mo, g, y, db.adsFor(mo.id, g.id, y), myTokens)));
   }
   if (p === '/api/call' && req.method === 'POST') { const b = await body(req, 2000); const a = d.ads.find(x => x.id === b.id); if (a) { a.views = (a.views || 0) + 1; db.save(); } return send(res, 204, ''); }
   if (p === '/inquiry') {
@@ -127,6 +131,35 @@ async function route(req, res, url, p) {
     d.inquiries.push({ id: db.id(), type, ...v, userId: user ? user.id : null, status: 'new', createdAt: Date.now() });
     db.save();
     return send(res, 200, V.inquiryPage(type, user, { msg: '접수되었습니다. 빠르게 연락드리겠습니다.' }));
+  }
+  if (p === '/scam') { if (i18n.cur() !== 'ko') { res.writeHead(302, { Location: '/scam' }); return res.end(); } return send(res, 200, V.scamPage(user)); }
+
+  // 가격확정 요청 (판매자)
+  if (p === '/quote/new') {
+    const mo = db.model(q.model || ''); const g = db.genOf(mo, q.gen || ''); const y = Number(q.year);
+    if (!mo || !g || !g.years.includes(y) || !db.adsFor(mo.id, g.id, y).length) return notFound(res, user);
+    return send(res, 200, Q.newPage(mo, g, y, user, new Set(db.adsFor(mo.id, g.id, y).filter(a => a.userId).map(a => a.userId)).size || db.adsFor(mo.id, g.id, y).length));
+  }
+  if (p === '/quote' && req.method === 'POST') {
+    if (limited(ip)) return send(res, 429, JSON.stringify({ error: '잠시 후 다시 시도하세요.' }), 'application/json');
+    const b = await body(req, 40 * 1024 * 1024);
+    const r = await Q.create(b, user, ip);
+    if (r.error) return send(res, 400, JSON.stringify({ error: r.error }), 'application/json');
+    const toks = (cookies(req).agq || '').split(',').filter(Boolean).slice(-30); toks.push(r.q.token);
+    setCookie(res, 'agq', toks.join(','), 365);
+    flash(res, `요청이 접수되어 수출업자 ${r.q.targets.length}곳에 전달되었습니다. 확정 매입가가 도착하면 이 페이지에 표시됩니다.`);
+    return send(res, 200, JSON.stringify({ ok: true, url: i18n.prefix() + '/quote/' + r.q.token }), 'application/json');
+  }
+  if ((m = p.match(/^\/quote\/([\w-]{10,})(?:\/(select|done|cancel))?$/))) {
+    const qt = Q.byToken(m[1]); if (!qt) return notFound(res, user);
+    if (!m[2]) return send(res, 200, Q.statusPage(qt, user, takeFlash(req, res)), 'text/html; charset=utf-8', { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' });
+    if (req.method !== 'POST') return redirect(res, '/quote/' + qt.token);
+    const b = await body(req, 5000);
+    if (m[2] === 'select' && qt.status === 'open' && !qt.selected && qt.offers.some(o => o.id === b.offer)) { qt.selected = b.offer; flash(res, '업체를 선택했습니다. 이제 서로 연락처가 공개됩니다.'); }
+    if (m[2] === 'done' && qt.selected) { qt.status = 'done'; flash(res, '거래 완료 처리했습니다. 이용해 주셔서 감사합니다!'); }
+    if (m[2] === 'cancel' && !qt.selected) { qt.status = 'cancel'; flash(res, '요청을 취소했습니다.'); }
+    qt.updatedAt = Date.now(); db.save();
+    return redirect(res, '/quote/' + qt.token);
   }
   if (p === '/terms') return send(res, 200, V.textPage('이용약관', 'terms', user, '/terms'));
   if (p === '/privacy') return send(res, 200, V.textPage('개인정보처리방침', 'privacy', user, '/privacy'));
@@ -169,6 +202,22 @@ async function route(req, res, url, p) {
     if (p === '/my') {
       const edit = q.edit ? d.ads.find(a => a.id === q.edit && a.userId === user.id) : null;
       return send(res, 200, V.myPage(user, { msg: takeFlash(req, res), edit, prefill: { model: q.model, gen: q.gen, year: q.year } }), 'text/html; charset=utf-8', { 'Cache-Control': 'no-store' });
+    }
+    if (p === '/my/quotes' || p.startsWith('/my/quotes/')) {
+      if (user.type !== 'exporter') return redirect(res, '/my');
+      if (p === '/my/quotes') return send(res, 200, Q.inboxPage(user), 'text/html; charset=utf-8', { 'Cache-Control': 'no-store' });
+      const mq = p.match(/^\/my\/quotes\/([\w]+)(\/offer)?$/); const qt = mq && Q.byId(mq[1]);
+      if (!qt || !qt.targets.includes(user.id)) return redirect(res, '/my/quotes');
+      if (!mq[2]) return send(res, 200, Q.exporterView(qt, user, takeFlash(req, res)), 'text/html; charset=utf-8', { 'Cache-Control': 'no-store' });
+      if (req.method !== 'POST' || qt.status !== 'open' || qt.selected) return redirect(res, '/my/quotes/' + qt.id);
+      const b = await body(req, 10000);
+      const price = Math.max(0, Math.min(1000000, parseInt(b.price, 10) || 0));
+      const ex = qt.offers.find(o => o.userId === user.id);
+      const data = { price, comment: clean(b.comment, 500), validDays: [1, 3, 7].includes(Number(b.validDays)) ? Number(b.validDays) : 3, createdAt: Date.now() };
+      if (ex) Object.assign(ex, data); else qt.offers.push({ id: db.id(), userId: user.id, ...data });
+      qt.updatedAt = Date.now(); db.save();
+      flash(res, '확정 매입가를 판매자에게 보냈습니다. 판매자가 선택하면 연락처가 공개됩니다.');
+      return redirect(res, '/my/quotes/' + qt.id);
     }
     if (user.type !== 'exporter' || user.status !== 'active') return redirect(res, '/my');
     if (req.method !== 'POST') return redirect(res, '/my');
@@ -256,7 +305,7 @@ const notFound = (res, user) => send(res, 404, V.errorPage(404, '페이지를 �
 // ── 사이트맵 / RSS / llms.txt ──
 function sitemap() {
   const d = db.get(); const today = new Date().toISOString().slice(0, 10);
-  const urls = [['/', '1.0', 'daily'], ['/cars/domestic', '0.9', 'daily'], ['/cars/import', '0.9', 'daily'], ['/cars/commercial', '0.9', 'daily'], ['/cars/heavy', '0.9', 'daily']];
+  const urls = [['/', '1.0', 'daily'], ['/cars/domestic', '0.9', 'daily'], ['/cars/import', '0.9', 'daily'], ['/cars/commercial', '0.9', 'daily'], ['/cars/heavy', '0.9', 'daily'], ['/scam', '0.8', 'weekly']];
   for (const m of d.catalog) urls.push([`/car/${m.slug}`, '0.8', 'daily']);
   const seen = new Set();
   for (const a of db.activeAds()) { const mo = db.model(a.modelId); const g = db.genOf(mo, a.genId); if (!mo || !g) continue; const u = `/car/${mo.slug}/${g.id}/${a.year}`; if (!seen.has(u)) { seen.add(u); urls.push([u, '0.7', 'daily']); } }

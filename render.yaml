@@ -20,7 +20,7 @@ services:
     disk:
       name: autoguide-data
       mountPath: /var/data
-      sizeGB: 1
+      sizeGB: 5
     domains:
       - autoguide.co.kr
       - www.autoguide.co.kr
