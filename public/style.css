@@ -319,3 +319,7 @@ a[href^="tel:"],.btn-call{direction:ltr;unicode-bidi:isolate}
 .inq-card:nth-child(4),.inq-addmodel{background:#f5f0ff;border-color:#e0d3ff}.inq-card:nth-child(4) i{color:#7c3aed}
 .inq-card:nth-child(5),.inq-unfair{background:#fff1f1;border-color:#ffd0d0}.inq-card:nth-child(5) i{color:#e5484d}
 .inq-card:hover{border-color:currentColor}
+/* 연락처 공개 안내 (눈에 띄게) */
+.privacy-note{display:flex;align-items:center;gap:12px;background:#fff8e1;border:2px solid #f5b400;border-radius:10px;padding:14px 16px;margin:0 0 14px}
+.privacy-note .pn-ic{flex:none;width:40px;height:40px;border-radius:50%;background:#f5b400;display:grid;place-items:center;font-size:1.2rem}
+.privacy-note p{margin:0;display:flex;flex-direction:column;gap:2px}.privacy-note b{font-size:1.08rem;font-weight:800;color:#7a4b00}.privacy-note small{color:#8a6a1f;font-size:.86rem}
