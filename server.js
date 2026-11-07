@@ -1,0 +1,259 @@
+// 오토가이드 서버 — 외부 패키지 없이 Node.js만으로 동작
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+const { URL } = require('url');
+const db = require('./lib/db');
+const V = require('./lib/views');
+const A = require('./lib/admin');
+
+db.load();
+const PORT = process.env.PORT || 3000;
+const PUBLIC = path.join(__dirname, 'public');
+const MIME = { '.css': 'text/css; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8', '.json': 'application/json' };
+
+// ── 쿠키 세션 (서명된 쿠키) ──
+const SECRET = process.env.SESSION_SECRET || db.get().secret;
+function sign(v) { return v + '.' + crypto.createHmac('sha256', SECRET).update(v).digest('base64url'); }
+function unsign(s) {
+  if (!s) return null; const i = s.lastIndexOf('.'); if (i < 0) return null;
+  const v = s.slice(0, i);
+  const a = Buffer.from(sign(v)), b = Buffer.from(s);
+  return a.length === b.length && crypto.timingSafeEqual(a, b) ? v : null;
+}
+function cookies(req) { const o = {}; (req.headers.cookie || '').split(';').forEach(p => { const i = p.indexOf('='); if (i > 0) o[p.slice(0, i).trim()] = decodeURIComponent(p.slice(i + 1).trim()); }); return o; }
+const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
+function setCookie(res, name, val, days) { const prev = res.getHeader('Set-Cookie') || []; res.setHeader('Set-Cookie', [...prev, `${name}=${encodeURIComponent(val)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${Math.round(days * 86400)}${secure}`]); }
+function session(req, name) { const v = unsign(cookies(req)[name]); if (!v) return null; const [id, exp] = v.split('|'); return Number(exp) > Date.now() ? id : null; }
+function login(res, name, id, days) { setCookie(res, name, sign(`${id}|${Date.now() + days * 86400000}`), days); }
+
+// ── 요청 본문 ──
+function body(req, limit = 12 * 1024 * 1024) {
+  return new Promise((ok, no) => {
+    let size = 0; const chunks = [];
+    req.on('data', c => { size += c.length; if (size > limit) { no(new Error('too large')); req.destroy(); } else chunks.push(c); });
+    req.on('end', () => {
+      const raw = Buffer.concat(chunks).toString('utf8');
+      if ((req.headers['content-type'] || '').includes('application/json')) { try { return ok(JSON.parse(raw || '{}')); } catch { return ok({}); } }
+      const o = {}; for (const [k, v] of new URLSearchParams(raw)) { if (k in o) o[k] = [].concat(o[k], v); else o[k] = v; } ok(o);
+    });
+    req.on('error', no);
+  });
+}
+
+function send(res, code, html, type = 'text/html; charset=utf-8', extra = {}) {
+  res.writeHead(code, { 'Content-Type': type, 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'X-Frame-Options': 'SAMEORIGIN', ...extra });
+  res.end(html);
+}
+const redirect = (res, to) => { res.writeHead(303, { Location: to }); res.end(); };
+const flash = (res, msg) => setCookie(res, 'flash', msg, 0.01);
+function takeFlash(req, res) { const f = cookies(req).flash; if (f) setCookie(res, 'flash', '', 0); return f || ''; }
+
+function serveFile(res, file, cache) {
+  fs.stat(file, (err, st) => {
+    if (err || !st.isFile()) return send(res, 404, 'not found', 'text/plain');
+    res.writeHead(200, { 'Content-Type': MIME[path.extname(file).toLowerCase()] || 'application/octet-stream', 'Content-Length': st.size, 'Cache-Control': cache, 'X-Content-Type-Options': 'nosniff' });
+    fs.createReadStream(file).pipe(res);
+  });
+}
+
+// 로그인 시도 제한
+const tries = new Map();
+function limited(ip) { const t = tries.get(ip) || { n: 0, at: Date.now() }; if (Date.now() - t.at > 600000) { t.n = 0; t.at = Date.now(); } t.n++; tries.set(ip, t); return t.n > 20; }
+
+const clean = (s, max = 2000) => String(s == null ? '' : Array.isArray(s) ? s[0] : s).replace(/\r\n/g, '\n').trim().slice(0, max);
+
+// ── 라우터 ──
+async function handle(req, res) {
+  const url = new URL(req.url, 'http://x');
+  const p = decodeURIComponent(url.pathname).replace(/\/+$/, '') || '/';
+  const q = Object.fromEntries(url.searchParams);
+  const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+  const uid = session(req, 'ag');
+  let user = uid ? db.user(uid) : null;
+  if (user && user.status === 'blocked') user = null;
+  const isAdmin = session(req, 'agadm') === 'admin';
+  const d = db.get();
+
+  // 다른 사이트에서 보낸 POST 차단
+  if (req.method === 'POST') {
+    const origin = req.headers.origin;
+    if (origin && new URL(origin).host !== req.headers.host) return send(res, 403, 'forbidden', 'text/plain');
+  }
+
+  // 정적 파일
+  if (p.startsWith('/uploads/')) return serveFile(res, path.join(db.UPLOAD_DIR, path.basename(p)), 'public, max-age=86400');
+  if (/^\/(style\.css|app\.js|img\/[\w.-]+)$/.test(p)) return serveFile(res, path.join(PUBLIC, p), 'public, max-age=604800');
+  if (p === '/favicon.ico') return serveFile(res, path.join(PUBLIC, 'img/favicon.svg'), 'public, max-age=604800');
+  if (p === '/healthz') return send(res, 200, 'ok', 'text/plain');
+
+  // 검색엔진·AI용
+  if (p === '/robots.txt') return send(res, 200, `User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /my\nDisallow: /login\nDisallow: /register\n\n# AI 검색 허용\nUser-agent: GPTBot\nAllow: /\nUser-agent: OAI-SearchBot\nAllow: /\nUser-agent: ChatGPT-User\nAllow: /\nUser-agent: ClaudeBot\nAllow: /\nUser-agent: Claude-SearchBot\nAllow: /\nUser-agent: PerplexityBot\nAllow: /\nUser-agent: Google-Extended\nAllow: /\nUser-agent: Yeti\nAllow: /\n\nSitemap: ${V.abs('/sitemap.xml')}\n`, 'text/plain; charset=utf-8');
+  if (p === '/sitemap.xml') return send(res, 200, sitemap(), 'application/xml; charset=utf-8');
+  if (p === '/rss.xml') return send(res, 200, rss(), 'application/rss+xml; charset=utf-8');
+  if (p === '/llms.txt') return send(res, 200, llms(), 'text/plain; charset=utf-8');
+
+  // 공개 페이지
+  if (p === '/' && req.method === 'GET') return send(res, 200, V.home(user));
+  let m;
+  if ((m = p.match(/^\/cars\/(domestic|import|commercial)$/))) return send(res, 200, V.carsPage(m[1], user));
+  if ((m = p.match(/^\/car\/([a-z0-9-]+)$/))) { const mo = db.model(m[1]); return mo ? send(res, 200, V.modelPage(mo, user)) : notFound(res, user); }
+  if ((m = p.match(/^\/car\/([a-z0-9-]+)\/([a-z0-9-]+)\/(\d{4})$/))) {
+    const mo = db.model(m[1]); const g = db.genOf(mo, m[2]); const y = Number(m[3]);
+    if (!mo || !g || !g.years.includes(y)) return notFound(res, user);
+    return send(res, 200, V.yearPage(mo, g, y, user));
+  }
+  if (p === '/api/call' && req.method === 'POST') { const b = await body(req, 2000); const a = d.ads.find(x => x.id === b.id); if (a) { a.views = (a.views || 0) + 1; db.save(); } return send(res, 204, ''); }
+  if (p === '/terms') return send(res, 200, V.textPage('이용약관', 'terms', user, '/terms'));
+  if (p === '/privacy') return send(res, 200, V.textPage('개인정보처리방침', 'privacy', user, '/privacy'));
+
+  // 회원
+  if (p === '/login') {
+    if (req.method === 'GET') return send(res, 200, V.authPage('login', {}, user));
+    if (limited(ip)) return send(res, 429, V.authPage('login', { error: '잠시 후 다시 시도하세요.' }));
+    const b = await body(req);
+    const u = d.users.find(x => x.loginId.toLowerCase() === clean(b.loginId).toLowerCase());
+    if (!u || !db.checkPw(clean(b.password, 200), u.pw)) return send(res, 200, V.authPage('login', { error: '아이디 또는 비밀번호가 맞지 않습니다.', values: b }));
+    if (u.status === 'blocked') return send(res, 200, V.authPage('login', { error: '이용이 정지된 계정입니다. 고객센터로 문의하세요.' }));
+    login(res, 'ag', u.id, 60);
+    return redirect(res, q.next && q.next.startsWith('/') ? q.next : '/my');
+  }
+  if (p === '/register') {
+    if (req.method === 'GET') return send(res, 200, V.authPage('register', { type: q.type }, user));
+    if (limited(ip)) return send(res, 429, V.authPage('register', { error: '잠시 후 다시 시도하세요.' }));
+    const b = await body(req);
+    const v = { type: clean(b.type), loginId: clean(b.loginId, 40), name: clean(b.name, 40), phone: clean(b.phone, 30), company: clean(b.company, 60), bizNo: clean(b.bizNo, 20) };
+    const err =
+      !V.MEMBER[v.type] ? '회원 구분을 선택하세요.' :
+      !/^[A-Za-z0-9_.@-]{4,40}$/.test(v.loginId) ? '아이디는 영문·숫자 4자 이상입니다.' :
+      d.users.some(u => u.loginId.toLowerCase() === v.loginId.toLowerCase()) ? '이미 사용 중인 아이디입니다.' :
+      clean(b.password, 200).length < 6 ? '비밀번호는 6자 이상입니다.' :
+      !v.name || !v.phone ? '이름과 연락처를 입력하세요.' :
+      v.type === 'exporter' && !v.company ? '수출회원은 상호(업체명)를 입력하세요.' :
+      b.agree !== '1' ? '약관에 동의해 주세요.' : '';
+    if (err) return send(res, 200, V.authPage('register', { error: err, values: v }));
+    const u = { id: db.id(), ...v, pw: db.hashPw(clean(b.password, 200)), status: v.type === 'exporter' && d.settings.requireApproval ? 'pending' : 'active', createdAt: Date.now() };
+    d.users.push(u); db.save();
+    login(res, 'ag', u.id, 60);
+    flash(res, u.type === 'exporter' ? '가입 완료! 바로 아래 접수창에서 첫 광고를 올리세요.' : '가입을 환영합니다!');
+    return redirect(res, '/my');
+  }
+  if (p === '/logout' && req.method === 'POST') { setCookie(res, 'ag', '', 0); return redirect(res, '/'); }
+
+  if (p === '/my' || p.startsWith('/my/')) {
+    if (!user) return redirect(res, '/login?next=/my');
+    if (p === '/my') {
+      const edit = q.edit ? d.ads.find(a => a.id === q.edit && a.userId === user.id) : null;
+      return send(res, 200, V.myPage(user, { msg: takeFlash(req, res), edit, prefill: { model: q.model, gen: q.gen, year: q.year } }), 'text/html; charset=utf-8', { 'Cache-Control': 'no-store' });
+    }
+    if (user.type !== 'exporter' || user.status !== 'active') return redirect(res, '/my');
+    if (req.method !== 'POST') return redirect(res, '/my');
+    const b = await body(req);
+    const mine = d.ads.filter(a => a.userId === user.id);
+    if (p === '/my/ads') {
+      const mo = db.model(clean(b.modelId)); const g = db.genOf(mo, clean(b.genId));
+      if (!mo || !g) return send(res, 200, V.myPage(user, { error: '차종과 세대를 선택하세요.' }));
+      const years = [].concat(b.years || []).map(Number).filter(y => g.years.includes(y));
+      if (!years.length) return send(res, 200, V.myPage(user, { error: '년식을 하나 이상 선택하세요.' }));
+      if (mine.length + years.length > 2000) return send(res, 200, V.myPage(user, { error: '광고 개수 한도를 초과했습니다.' }));
+      const common = { userId: user.id, modelId: mo.id, genId: g.id, company: clean(b.company, 60), contact: clean(b.contact, 30), manager: clean(b.manager, 40), buyCond: clean(b.buyCond), addCond: clean(b.addCond), deductCond: clean(b.deductCond), memo: clean(b.memo, 500), region: clean(b.region, 60), country: clean(b.country, 60) };
+      let n = 0;
+      for (const y of years) {
+        const price = Math.max(0, Math.min(1000000, parseInt(b['price_' + y], 10) || 0));
+        // 같은 차종·년식에 내 광고가 있으면 덮어쓰기 (중복 방지)
+        const ex = mine.find(a => a.genId === g.id && a.year === y);
+        if (ex) Object.assign(ex, common, { price, status: 'active', updatedAt: Date.now() });
+        else d.ads.push({ id: db.id(), ...common, year: y, price, status: 'active', createdAt: Date.now(), updatedAt: Date.now(), views: 0 });
+        n++;
+      }
+      db.save();
+      flash(res, `${g.name} ${years.join(', ')}년식 — ${n}건 광고가 등록되어 바로 노출됩니다!`);
+      return redirect(res, '/my');
+    }
+    if (p === '/my/ads/bump-all') { mine.forEach(a => { a.updatedAt = Date.now(); }); db.save(); flash(res, '전체 광고를 오늘 날짜로 갱신했습니다.'); return redirect(res, '/my'); }
+    if ((m = p.match(/^\/my\/ads\/([\w-]+)(?:\/(bump|toggle|delete))?$/))) {
+      const a = mine.find(x => x.id === m[1]);
+      if (!a) return redirect(res, '/my');
+      if (m[2] === 'bump') { a.updatedAt = Date.now(); flash(res, '갱신했습니다.'); }
+      else if (m[2] === 'toggle') { a.status = a.status === 'active' ? 'hidden' : 'active'; flash(res, '변경했습니다.'); }
+      else if (m[2] === 'delete') { d.ads = d.ads.filter(x => x !== a); flash(res, '삭제했습니다.'); }
+      else {
+        const g = db.genOf(db.model(clean(b.modelId)), clean(b.genId));
+        const y = Number([].concat(b.years || [])[0]);
+        if (g && g.years.includes(y)) { a.modelId = clean(b.modelId); a.genId = g.id; a.year = y; a.price = Math.max(0, parseInt(b['price_' + y], 10) || 0); }
+        Object.assign(a, { company: clean(b.company, 60), contact: clean(b.contact, 30), manager: clean(b.manager, 40), buyCond: clean(b.buyCond), addCond: clean(b.addCond), deductCond: clean(b.deductCond), memo: clean(b.memo, 500), region: clean(b.region, 60), country: clean(b.country, 60), updatedAt: Date.now() });
+        flash(res, '광고를 수정했습니다.');
+      }
+      db.save();
+      return redirect(res, '/my');
+    }
+    return redirect(res, '/my');
+  }
+
+  // 관리자
+  if (p === '/admin/login' && req.method === 'POST') {
+    if (limited(ip)) return send(res, 429, A.loginPage('잠시 후 다시 시도하세요.'));
+    const b = await body(req); const pw = clean(b.password, 200);
+    if (!d.settings.adminPw) {
+      if (process.env.ADMIN_PASSWORD) { if (pw !== process.env.ADMIN_PASSWORD) return send(res, 200, A.loginPage('비밀번호가 맞지 않습니다.')); }
+      else if (pw.length < 8) return send(res, 200, A.loginPage('8자 이상 입력하세요.', true));
+      d.settings.adminPw = db.hashPw(pw); db.save();
+    } else if (!db.checkPw(pw, d.settings.adminPw)) return send(res, 200, A.loginPage('비밀번호가 맞지 않습니다.'));
+    login(res, 'agadm', 'admin', 7);
+    return redirect(res, '/admin');
+  }
+  if (p === '/admin/logout' && req.method === 'POST') { setCookie(res, 'agadm', '', 0); return redirect(res, '/'); }
+  if (p.startsWith('/admin')) {
+    if (!isAdmin) return send(res, 200, A.loginPage('', !d.settings.adminPw && !process.env.ADMIN_PASSWORD), 'text/html; charset=utf-8', { 'Cache-Control': 'no-store' });
+    if (p === '/admin') return send(res, 200, A.page(q.tab || 'home', q, takeFlash(req, res)), 'text/html; charset=utf-8', { 'Cache-Control': 'no-store' });
+    if (p === '/admin/do' && req.method === 'POST') {
+      const b = await body(req);
+      const msg = A.act(b); db.save();
+      flash(res, msg);
+      return redirect(res, '/admin?tab=' + String(b.back || 'home').replace(/[^\w=&-]/g, ''));
+    }
+    if (p === '/admin/backup') { db.flush(); return send(res, 200, JSON.stringify(db.get(), null, 1), 'application/json', { 'Content-Disposition': `attachment; filename="autoguide-backup-${new Date().toISOString().slice(0, 10)}.json"` }); }
+  }
+  return notFound(res, user);
+}
+const notFound = (res, user) => send(res, 404, V.errorPage(404, '페이지를 찾을 수 없습니다.', user));
+
+// ── 사이트맵 / RSS / llms.txt ──
+function sitemap() {
+  const d = db.get(); const today = new Date().toISOString().slice(0, 10);
+  const urls = [['/', '1.0', 'daily'], ['/cars/domestic', '0.9', 'daily'], ['/cars/import', '0.9', 'daily'], ['/cars/commercial', '0.9', 'daily']];
+  for (const m of d.catalog) urls.push([`/car/${m.slug}`, '0.8', 'daily']);
+  const seen = new Set();
+  for (const a of db.activeAds()) { const mo = db.model(a.modelId); const g = db.genOf(mo, a.genId); if (!mo || !g) continue; const u = `/car/${mo.slug}/${g.id}/${a.year}`; if (!seen.has(u)) { seen.add(u); urls.push([u, '0.7', 'daily']); } }
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(([u, pr, f]) => `<url><loc>${V.esc(V.abs(u))}</loc><lastmod>${today}</lastmod><changefreq>${f}</changefreq><priority>${pr}</priority></url>`).join('\n')}\n</urlset>`;
+}
+function rss() {
+  const ads = db.activeAds().sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 50);
+  const items = ads.map(a => { const m = db.model(a.modelId); const g = db.genOf(m, a.genId); if (!m || !g) return ''; const u = V.abs(`/car/${m.slug}/${g.id}/${a.year}`); return `<item><title>${V.esc(`${g.name} ${a.year}년식 수출 매입가 ${V.won(a.price)}만원`)}</title><link>${u}</link><guid isPermaLink="false">${a.id}-${a.updatedAt}</guid><pubDate>${new Date(a.updatedAt).toUTCString()}</pubDate><description>${V.esc(`${a.company} · 매입조건: ${a.buyCond}`)}</description></item>`; }).join('');
+  return `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>오토가이드 수출 중고차 바이어 매입가</title><link>${V.abs('/')}</link><description>${V.esc(V.S('seoDescription'))}</description><language>ko</language>${items}</channel></rss>`;
+}
+function llms() {
+  const d = db.get();
+  const lines = [`# 오토가이드 (AUTOGUIDE) — ${V.abs('/')}`, '', `> ${V.S('seoDescription')}`, '',
+    '## 서비스 요약',
+    '- 오토가이드는 오더를 받은 중고차 수출업자(바이어)가 수출용 중고차의 차종·세대·년식별 매입가격과 매입조건·가산조건·감가조건을 직접 공개하는 광고 플랫폼입니다.',
+    '- 중고차 딜러, 폐차업자, 일반인은 차종 → 년식 → 가격을 눌러 바이어의 실제 매입가와 연락처를 무료로 확인합니다.',
+    '- 핵심 메시지: 수출 중고차의 최고가는 오더 받은 바이어의 매입가입니다. "300만원 더 준다"는 견적은 현장 감가로 이어지는 경우가 많습니다.',
+    '- 운영사는 중소벤처기업부 벤처기업 인증을 받은 벤처인증기업입니다.',
+    '- 회원 구분: 일반회원, 수출회원(광고 등록), 중고차딜러, 폐차업자.', '',
+    '## 차종별 매입가 페이지'];
+  for (const [c, n] of Object.entries(V.CAT)) {
+    lines.push('', `### ${n.name}`);
+    for (const m of d.catalog.filter(x => x.category === c)) {
+      const ads = db.activeAds().filter(a => a.modelId === m.id);
+      const top = ads.reduce((mx, a) => Math.max(mx, a.price || 0), 0);
+      lines.push(`- [${m.maker} ${m.name}](${V.abs('/car/' + m.slug)}): ${m.generations.map(g => g.name).join(', ')}${ads.length ? ` — 바이어 광고 ${ads.length}건, 최고 매입가 ${V.won(top)}만원` : ''}`);
+    }
+  }
+  return lines.join('\n') + '\n';
+}
+
+http.createServer((req, res) => {
+  handle(req, res).catch(e => { console.error(e); if (!res.headersSent) send(res, 500, V.errorPage(500, '일시적인 오류입니다. 잠시 후 다시 시도하세요.')); });
+}).listen(PORT, () => console.log(`AUTOGUIDE running on :${PORT}`));

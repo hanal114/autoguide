@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: autoguide
+    runtime: node
+    region: singapore
+    plan: starter
+    buildCommand: echo "no build"
+    startCommand: npm start
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATA_DIR
+        value: /var/data
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: ADMIN_PASSWORD
+        sync: false
+    disk:
+      name: autoguide-data
+      mountPath: /var/data
+      sizeGB: 1
+    domains:
+      - autoguide.co.kr
+      - www.autoguide.co.kr
