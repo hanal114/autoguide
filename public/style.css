@@ -331,3 +331,8 @@ a[href^="tel:"],.btn-call{direction:ltr;unicode-bidi:isolate}
 .consent details{margin:6px 0 0 26px}.consent summary{cursor:pointer;color:var(--muted);font-size:.85rem}
 .consent-tbl{width:100%;border-collapse:collapse;font-size:.84rem;margin-top:8px}.consent-tbl th,.consent-tbl td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}.consent-tbl th{background:var(--bg2);width:92px;font-weight:600}
 .consent p{font-size:.8rem;margin:6px 0 0}
+
+/* 광고 등록 주의 문구 */
+.ad-warn{margin:12px 0 0;padding:10px 12px;border:1.5px solid #e5484d;border-radius:10px;background:#fff1f1;color:#b4232a;font-size:14px;line-height:1.5;font-weight:600;word-break:keep-all}
+.ad-warn b{color:#d1242f;margin-right:2px}
+.adform .ad-warn{margin:10px 0 16px}
