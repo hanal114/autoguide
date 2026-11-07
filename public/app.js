@@ -1,7 +1,21 @@
 (function () {
   'use strict';
+  const BASE = document.documentElement.dataset.base || '';
+  const t = k => (window.AG_T && window.AG_T[k]) || k;
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+
+  // ── 외국 브라우저에서 한국어 페이지를 열면 언어 안내 ──
+  try {
+    const nav = (navigator.language || '').slice(0, 2);
+    if (!BASE && nav && nav !== 'ko' && !localStorage.getItem('agLangHint')) {
+      const p = location.pathname === '/' ? '' : location.pathname;
+      const bar = document.createElement('div'); bar.className = 'lang-hint';
+      bar.innerHTML = 'Language: <a href="/en' + p + '">English</a><a href="/ru' + p + '">Русский</a><a href="/ar' + p + '">العربية</a> <button type="button" class="link-btn" aria-label="close">✕</button>';
+      bar.querySelector('button').onclick = () => { bar.remove(); try { localStorage.setItem('agLangHint', '1'); } catch (_) {} };
+      document.body.insertBefore(bar, document.body.firstChild);
+    }
+  } catch (_) {}
 
   // ── 차종 탭 / 검색 ──
   $$('.catalog').forEach(cat => {
@@ -29,10 +43,10 @@
     const find = q => { q = nz(q); return q ? models.filter(m => nz(m[0] + m[2]).includes(q)).slice(0, 8) : []; };
     hi.addEventListener('input', () => {
       const r = find(hi.value);
-      box.innerHTML = r.map(m => `<a href="/car/${m[1]}"><b>${m[0]}</b><small>${m[2]}</small></a>`).join('') || (hi.value ? '<p>검색 결과가 없습니다</p>' : '');
+      box.innerHTML = r.map(m => `<a href="${BASE}/car/${m[1]}"><b>${m[0]}</b><small>${m[2]}</small></a>`).join('') || (hi.value ? '<p>' + t('검색 결과가 없습니다') + '</p>' : '');
       box.classList.toggle('open', !!hi.value);
     });
-    hs.addEventListener('submit', e => { const r = find(hi.value); if (r.length) { e.preventDefault(); location.href = '/car/' + r[0][1]; } else if (!hi.value) { e.preventDefault(); location.hash = 'catalog'; } });
+    hs.addEventListener('submit', e => { const r = find(hi.value); if (r.length) { e.preventDefault(); location.href = BASE + '/car/' + r[0][1]; } else if (!hi.value) { e.preventDefault(); location.hash = 'catalog'; } });
     document.addEventListener('click', e => { if (!hs.contains(e.target)) box.classList.remove('open'); });
   }
 
@@ -72,7 +86,7 @@
   const form = $('#adForm');
   if (!form) return;
   const CATALOG = JSON.parse($('#catalogData').textContent);
-  const CATN = { domestic: '국산', import: '수입', commercial: '승합·화물', heavy: '특장차' };
+  const CATN = { domestic: t('국산'), import: t('수입'), commercial: t('승합·화물'), heavy: t('특장차') };
   const fModel = $('#f_model'), fGen = $('#f_gen');
   const input = $('#modelInput'), sug = $('#suggest');
   const single = $('#yearBtns').dataset.single === '1';
@@ -88,7 +102,7 @@
   }
   input.addEventListener('input', () => {
     const r = search(input.value);
-    sug.innerHTML = r.map(m => `<button type="button" data-s="${m.s}"><b>${m.n}</b><small>${m.mk} · ${CATN[m.c]}</small></button>`).join('') || (input.value ? '<p>검색 결과 없음 — 관리자에게 차종 추가를 요청하세요</p>' : '');
+    sug.innerHTML = r.map(m => `<button type="button" data-s="${m.s}"><b>${m.n}</b><small>${m.mk} · ${CATN[m.c]}</small></button>`).join('') || (input.value ? '<p>' + t('검색 결과 없음 — 관리자에게 차종 추가를 요청하세요') + '</p>' : '');
     sug.classList.toggle('open', !!input.value);
   });
   sug.addEventListener('click', e => { const b = e.target.closest('button'); if (b) pickModel(b.dataset.s); });
@@ -96,13 +110,13 @@
 
   // 인기 차종 바로가기
   const popular = ['porter', 'bongo3', 'avante', 'sonata', 'grandeur', 'santafe', 'sorento', 'sportage', 'tucson', 'carnival', 'starex', 'morning', 'k5', 'i30'];
-  $('#quickModels').innerHTML = '<span>자주 쓰는 차종</span>' + popular.map(s => CATALOG.find(m => m.s === s)).filter(Boolean).map(m => `<button type="button" class="chip" data-s="${m.s}">${m.n}</button>`).join('');
+  $('#quickModels').innerHTML = '<span>' + t('자주 쓰는 차종') + '</span>' + popular.map(s => CATALOG.find(m => m.s === s)).filter(Boolean).map(m => `<button type="button" class="chip" data-s="${m.s}">${m.n}</button>`).join('');
   $('#quickModels').addEventListener('click', e => { const b = e.target.closest('button'); if (b) pickModel(b.dataset.s); });
 
   function pickModel(slug, keepGen) {
     model = CATALOG.find(m => m.s === slug); if (!model) return;
     fModel.value = slug; input.value = ''; sug.classList.remove('open'); sug.innerHTML = '';
-    $('#pickedModel').innerHTML = `선택: <b>${model.n}</b> <small>${model.mk}</small> <button type="button" class="link-btn" id="chgModel">변경</button>`;
+    $('#pickedModel').innerHTML = `${t('선택: ')}<b>${model.n}</b> <small>${model.mk}</small> <button type="button" class="link-btn" id="chgModel">${t('변경')}</button>`;
     $('#chgModel').onclick = () => { model = gen = null; fModel.value = fGen.value = ''; $('#pickedModel').innerHTML = ''; ['stepGen', 'stepYear', 'stepPrice'].forEach(i => { $('#' + i).hidden = true; }); input.focus(); refresh(); };
     $('#stepGen').hidden = false;
     $('#genBtns').innerHTML = model.g.map(g => `<button type="button" class="gbtn" data-g="${g.id}">${g.n}<small>${g.y[0] || ''}~${g.y[g.y.length - 1] || ''}</small></button>`).join('');
@@ -128,18 +142,18 @@
     const ys = selectedYears();
     $$('#priceGrid input').forEach(i => { prices[i.dataset.y] = i.value; });
     $('#stepPrice').hidden = !ys.length;
-    $('#priceGrid').innerHTML = ys.map(y => `<label class="pcell"><span>${y}년식</span><input type="number" name="price_${y}" data-y="${y}" min="0" step="1" inputmode="numeric" placeholder="만원" value="${prices[y] != null ? prices[y] : (editPrice || '')}" required><em>만원</em></label>`).join('');
+    $('#priceGrid').innerHTML = ys.map(y => `<label class="pcell"><span>${y}${BASE ? '' : '년식'}</span><input type="number" name="price_${y}" data-y="${y}" min="0" step="1" inputmode="numeric" placeholder="${t('만원')}" value="${prices[y] != null ? prices[y] : (editPrice || '')}" required><em>${t('만원')}</em></label>`).join('');
     const ok = model && gen && ys.length;
     $('#submitBtn').disabled = !ok;
-    $('#summary').innerHTML = ok ? `<b>${gen.n}</b> ${ys.length}개 년식` : '차종과 년식을 선택하세요';
+    $('#summary').innerHTML = ok ? `<b>${gen.n}</b> ${ys.length} ${t('개 년식')}` : t('차종과 년식을 선택하세요');
   }
   const bulk = $('#bulkPrice');
   if (bulk) {
     $('#bulkApply').onclick = () => { if (bulk.value === '') return bulk.focus(); $$('#priceGrid input').forEach(i => { i.value = bulk.value; }); };
     $('#bulkStep').onclick = () => {
       const ins = $$('#priceGrid input'); if (ins.length < 2) return;
-      const base = Number(ins[0].value || bulk.value); if (!base) { alert('첫 년식 가격(또는 일괄 입력칸)을 먼저 입력하세요.'); return; }
-      const step = Number(prompt('년식이 1년 올라갈 때마다 더할 금액(만원)을 입력하세요. 예: 30', '30'));
+      const base = Number(ins[0].value || bulk.value); if (!base) { alert(t('첫 년식 가격(또는 일괄 입력칸)을 먼저 입력하세요.')); return; }
+      const step = Number(prompt(t('년식이 1년 올라갈 때마다 더할 금액(만원)을 입력하세요. 예: 30'), '30'));
       if (isNaN(step)) return;
       ins.forEach((i, k) => { i.value = Math.max(0, base + step * k); });
     };
@@ -162,7 +176,7 @@
   if (last) last.onclick = () => { const d = JSON.parse(last.dataset.last); for (const k in d) { const el = form.elements[k]; if (el && d[k]) el.value = d[k]; } syncChips(); };
 
   // 등록 버튼 중복 클릭 방지
-  form.addEventListener('submit', () => { $('#submitBtn').disabled = true; $('#submitBtn').textContent = '등록 중...'; });
+  form.addEventListener('submit', () => { $('#submitBtn').disabled = true; $('#submitBtn').textContent = t('등록 중...'); });
 
   // 미리 지정된 차종 (차종 페이지의 '광고 올리기' 버튼 등)
   if (fModel.value) pickModel(fModel.value, fGen.value);

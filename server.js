@@ -7,6 +7,8 @@ const { URL } = require('url');
 const db = require('./lib/db');
 const V = require('./lib/views');
 const A = require('./lib/admin');
+const i18n = require('./lib/i18n');
+const TR = require('./lib/translate');
 
 db.load();
 const PORT = process.env.PORT || 3000;
@@ -43,10 +45,11 @@ function body(req, limit = 12 * 1024 * 1024) {
 }
 
 function send(res, code, html, type = 'text/html; charset=utf-8', extra = {}) {
+  if (type.startsWith('text/html') && typeof html === 'string') html = i18n.localizeHtml(html, (i18n.als.getStore() || {}).path || '/');
   res.writeHead(code, { 'Content-Type': type, 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'X-Frame-Options': 'SAMEORIGIN', ...extra });
   res.end(html);
 }
-const redirect = (res, to) => { res.writeHead(303, { Location: to }); res.end(); };
+const redirect = (res, to) => { if (to.startsWith('/') && !to.startsWith('/admin')) to = i18n.prefix() + (to === '/' && i18n.prefix() ? '' : to); res.writeHead(303, { Location: to || '/' }); res.end(); };
 const flash = (res, msg) => setCookie(res, 'flash', msg, 0.01);
 function takeFlash(req, res) { const f = cookies(req).flash; if (f) setCookie(res, 'flash', '', 0); return f || ''; }
 
@@ -66,8 +69,15 @@ const clean = (s, max = 2000) => String(s == null ? '' : Array.isArray(s) ? s[0]
 
 // ── 라우터 ──
 async function handle(req, res) {
-  const url = new URL(req.url, 'http://x');
+  const url0 = new URL(req.url, 'http://x');
+  const lm = url0.pathname.match(/^\/(en|ru|ar)(?=\/|$)/);
+  const lang = lm ? lm[1] : 'ko';
+  const url = new URL((lm ? url0.pathname.slice(3) || '/' : url0.pathname) + url0.search, 'http://x');
   const p = decodeURIComponent(url.pathname).replace(/\/+$/, '') || '/';
+  return i18n.als.run({ lang, path: p === '/' ? '/' : p + (url.search && /^\/(inquiry|register)$/.test(p) ? url.search : '') }, () => route(req, res, url, p));
+}
+
+async function route(req, res, url, p) {
   const q = Object.fromEntries(url.searchParams);
   const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
   const uid = session(req, 'ag');
@@ -136,7 +146,7 @@ async function handle(req, res) {
     if (req.method === 'GET') return send(res, 200, V.authPage('register', { type: q.type }, user));
     if (limited(ip)) return send(res, 429, V.authPage('register', { error: '잠시 후 다시 시도하세요.' }));
     const b = await body(req);
-    const v = { type: clean(b.type), loginId: clean(b.loginId, 40), name: clean(b.name, 40), phone: clean(b.phone, 30), company: clean(b.company, 60), bizNo: clean(b.bizNo, 20) };
+    const v = { type: clean(b.type), loginId: clean(b.loginId, 40), name: clean(b.name, 40), phone: clean(b.phone, 30), company: clean(b.company, 60), bizNo: clean(b.bizNo, 20), country: V.COUNTRIES[clean(b.country)] ? clean(b.country) : '', lang: i18n.cur() };
     const err =
       !V.MEMBER[v.type] ? '회원 구분을 선택하세요.' :
       !/^[A-Za-z0-9_.@-]{4,40}$/.test(v.loginId) ? '아이디는 영문·숫자 4자 이상입니다.' :
@@ -170,7 +180,7 @@ async function handle(req, res) {
       const years = [].concat(b.years || []).map(Number).filter(y => g.years.includes(y));
       if (!years.length) return send(res, 200, V.myPage(user, { error: '년식을 하나 이상 선택하세요.' }));
       if (mine.length + years.length > 2000) return send(res, 200, V.myPage(user, { error: '광고 개수 한도를 초과했습니다.' }));
-      const common = { userId: user.id, modelId: mo.id, genId: g.id, company: clean(b.company, 60), contact: clean(b.contact, 30), manager: clean(b.manager, 40), buyCond: clean(b.buyCond), addCond: clean(b.addCond), deductCond: clean(b.deductCond), memo: clean(b.memo, 500), region: clean(b.region, 60), country: clean(b.country, 60) };
+      const common = { userId: user.id, modelId: mo.id, genId: g.id, company: clean(b.company, 60), contact: clean(b.contact, 30), manager: clean(b.manager, 40), ...(await adText(b)) };
       let n = 0;
       for (const y of years) {
         const price = Math.max(0, Math.min(1000000, parseInt(b['price_' + y], 10) || 0));
@@ -195,7 +205,7 @@ async function handle(req, res) {
         const g = db.genOf(db.model(clean(b.modelId)), clean(b.genId));
         const y = Number([].concat(b.years || [])[0]);
         if (g && g.years.includes(y)) { a.modelId = clean(b.modelId); a.genId = g.id; a.year = y; a.price = Math.max(0, parseInt(b['price_' + y], 10) || 0); }
-        Object.assign(a, { company: clean(b.company, 60), contact: clean(b.contact, 30), manager: clean(b.manager, 40), buyCond: clean(b.buyCond), addCond: clean(b.addCond), deductCond: clean(b.deductCond), memo: clean(b.memo, 500), region: clean(b.region, 60), country: clean(b.country, 60), updatedAt: Date.now() });
+        Object.assign(a, { company: clean(b.company, 60), contact: clean(b.contact, 30), manager: clean(b.manager, 40), ...(await adText(b)), updatedAt: Date.now() });
         flash(res, '광고를 수정했습니다.');
       }
       db.save();
@@ -230,6 +240,17 @@ async function handle(req, res) {
   }
   return notFound(res, user);
 }
+// 광고 조건 문장: 외국어로 쓰면 한국어로 자동 번역하고 원문은 따로 보관
+const AD_FIELDS = [['buyCond', 2000], ['addCond', 2000], ['deductCond', 2000], ['memo', 500], ['region', 60], ['country', 60]];
+async function adText(b) {
+  const lang = i18n.LANGS[b.lang] ? b.lang : 'ko';
+  const out = {}; for (const [k, n] of AD_FIELDS) out[k] = clean(b[k], n);
+  if (lang === 'ko' || !AD_FIELDS.some(([k]) => /[A-Za-zА-яء-ي]/.test(out[k]))) return { ...out, src: null };
+  const src = { lang }; let ok = true;
+  for (const [k] of AD_FIELDS) { src[k] = out[k]; const r = await TR.toKorean(out[k], lang); out[k] = r.text; ok = ok && r.ok; }
+  return { ...out, src: { ...src, full: ok } };
+}
+
 const notFound = (res, user) => send(res, 404, V.errorPage(404, '페이지를 찾을 수 없습니다.', user));
 
 // ── 사이트맵 / RSS / llms.txt ──
@@ -239,6 +260,8 @@ function sitemap() {
   for (const m of d.catalog) urls.push([`/car/${m.slug}`, '0.8', 'daily']);
   const seen = new Set();
   for (const a of db.activeAds()) { const mo = db.model(a.modelId); const g = db.genOf(mo, a.genId); if (!mo || !g) continue; const u = `/car/${mo.slug}/${g.id}/${a.year}`; if (!seen.has(u)) { seen.add(u); urls.push([u, '0.7', 'daily']); } }
+  const base = urls.slice();
+  for (const l of i18n.FOREIGN) for (const [u, pr, f] of base) urls.push([`/${l}${u === '/' ? '' : u}`, pr, f]);
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(([u, pr, f]) => `<url><loc>${V.esc(V.abs(u))}</loc><lastmod>${today}</lastmod><changefreq>${f}</changefreq><priority>${pr}</priority></url>`).join('\n')}\n</urlset>`;
 }
 function rss() {
