@@ -222,7 +222,7 @@ fieldset.card{border:1px solid var(--line)}fieldset.card legend{font-weight:900;
 .hero-venture{display:table;margin:0 auto 14px}
 .hero-kicker .q{left:auto;right:-.9em;top:-.5em}
 .hdr-right .btn{white-space:nowrap}
-@media(max-width:600px){.hdr{gap:8px}.logo svg{width:36px}.hdr-right .btn-sm{padding:7px 10px;font-size:.82rem}
+@media(max-width:600px){.hdr{gap:8px}.hdr-right .btn-sm{padding:7px 10px;font-size:.82rem}
 .model-grid{grid-template-columns:repeat(3,1fr);gap:7px}.model-card{min-height:84px;padding:10px}.mc-name{font-size:.98rem}.mc-price{font-size:.95rem}.mc-meta{font-size:.7rem}.tab{padding:8px 13px;font-size:.9rem}}
 .inq{padding:50px 0;background:#f4f6fa}
 .inq-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:16px}
@@ -231,3 +231,7 @@ fieldset.card{border:1px solid var(--line)}fieldset.card legend{font-weight:900;
 .inq-card b{font-size:1.1rem}.inq-card span{font-size:.86rem;color:var(--muted);flex:1}.inq-card em{font-style:normal;font-size:.75rem;font-weight:800;color:var(--red)}.inq-card i{font-style:normal;font-weight:800;color:var(--gold2)}
 @media(max-width:900px){.inq-grid{grid-template-columns:1fr 1fr}}
 .patent{display:inline-block;margin:-8px 0 18px;font-size:.85rem;font-weight:800;color:#1e3a8a;background:#eef4ff;border:1px solid #c7d7fe;padding:5px 12px;border-radius:999px}
+.logo img{display:block;height:40px;width:auto}
+@media(max-width:600px){.logo img{height:30px}}
+.foot-main .logo img{height:46px}
+.v-cert img{max-width:380px;background:#fff}
