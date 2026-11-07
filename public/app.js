@@ -57,7 +57,7 @@
   const form = $('#adForm');
   if (!form) return;
   const CATALOG = JSON.parse($('#catalogData').textContent);
-  const CATN = { domestic: '국산', import: '수입', commercial: '트럭·승합' };
+  const CATN = { domestic: '국산', import: '수입', commercial: '승합·화물', heavy: '특장차' };
   const fModel = $('#f_model'), fGen = $('#f_gen');
   const input = $('#modelInput'), sug = $('#suggest');
   const single = $('#yearBtns').dataset.single === '1';
@@ -80,7 +80,7 @@
   input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); const f = sug.querySelector('button'); if (f) pickModel(f.dataset.s); } });
 
   // 인기 차종 바로가기
-  const popular = ['porter2', 'bongo3', 'avante', 'sonata', 'grandeur', 'santafe', 'sorento', 'sportage', 'tucson', 'carnival', 'starex', 'morning', 'k5', 'i30'];
+  const popular = ['porter', 'bongo3', 'avante', 'sonata', 'grandeur', 'santafe', 'sorento', 'sportage', 'tucson', 'carnival', 'starex', 'morning', 'k5', 'i30'];
   $('#quickModels').innerHTML = '<span>자주 쓰는 차종</span>' + popular.map(s => CATALOG.find(m => m.s === s)).filter(Boolean).map(m => `<button type="button" class="chip" data-s="${m.s}">${m.n}</button>`).join('');
   $('#quickModels').addEventListener('click', e => { const b = e.target.closest('button'); if (b) pickModel(b.dataset.s); });
 

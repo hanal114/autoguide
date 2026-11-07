@@ -97,7 +97,7 @@ async function handle(req, res) {
   // 공개 페이지
   if (p === '/' && req.method === 'GET') return send(res, 200, V.home(user));
   let m;
-  if ((m = p.match(/^\/cars\/(domestic|import|commercial)$/))) return send(res, 200, V.carsPage(m[1], user));
+  if ((m = p.match(/^\/cars\/(domestic|import|commercial|heavy)$/))) return send(res, 200, V.carsPage(m[1], user));
   if ((m = p.match(/^\/car\/([a-z0-9-]+)$/))) { const mo = db.model(m[1]); return mo ? send(res, 200, V.modelPage(mo, user)) : notFound(res, user); }
   if ((m = p.match(/^\/car\/([a-z0-9-]+)\/([a-z0-9-]+)\/(\d{4})$/))) {
     const mo = db.model(m[1]); const g = db.genOf(mo, m[2]); const y = Number(m[3]);
@@ -105,6 +105,19 @@ async function handle(req, res) {
     return send(res, 200, V.yearPage(mo, g, y, user));
   }
   if (p === '/api/call' && req.method === 'POST') { const b = await body(req, 2000); const a = d.ads.find(x => x.id === b.id); if (a) { a.views = (a.views || 0) + 1; db.save(); } return send(res, 204, ''); }
+  if (p === '/inquiry') {
+    if (req.method === 'GET') return send(res, 200, V.inquiryPage(V.INQ[q.type] ? q.type : 'etc', user));
+    if (limited(ip)) return send(res, 429, V.inquiryPage('etc', user, { error: '잠시 후 다시 시도하세요.' }));
+    const b = await body(req, 20000); const type = V.INQ[b.type] ? b.type : 'etc';
+    const who = V.INQ[type][2];
+    if ((who === 'exporter' && (!user || user.type !== 'exporter')) || (who === 'member' && !user)) return redirect(res, '/inquiry?type=' + type);
+    const v = { name: clean(b.name, 40), phone: clean(b.phone, 30), car: clean(b.car, 100), content: clean(b.content, 3000) };
+    if (!v.name || !v.phone || !v.car || b.agree !== '1') return send(res, 200, V.inquiryPage(type, user, { error: '모든 항목을 입력하고 동의해 주세요.', values: v }));
+    d.inquiries = d.inquiries || [];
+    d.inquiries.push({ id: db.id(), type, ...v, userId: user ? user.id : null, status: 'new', createdAt: Date.now() });
+    db.save();
+    return send(res, 200, V.inquiryPage(type, user, { msg: '접수되었습니다. 빠르게 연락드리겠습니다.' }));
+  }
   if (p === '/terms') return send(res, 200, V.textPage('이용약관', 'terms', user, '/terms'));
   if (p === '/privacy') return send(res, 200, V.textPage('개인정보처리방침', 'privacy', user, '/privacy'));
 
@@ -222,7 +235,7 @@ const notFound = (res, user) => send(res, 404, V.errorPage(404, '페이지를 �
 // ── 사이트맵 / RSS / llms.txt ──
 function sitemap() {
   const d = db.get(); const today = new Date().toISOString().slice(0, 10);
-  const urls = [['/', '1.0', 'daily'], ['/cars/domestic', '0.9', 'daily'], ['/cars/import', '0.9', 'daily'], ['/cars/commercial', '0.9', 'daily']];
+  const urls = [['/', '1.0', 'daily'], ['/cars/domestic', '0.9', 'daily'], ['/cars/import', '0.9', 'daily'], ['/cars/commercial', '0.9', 'daily'], ['/cars/heavy', '0.9', 'daily']];
   for (const m of d.catalog) urls.push([`/car/${m.slug}`, '0.8', 'daily']);
   const seen = new Set();
   for (const a of db.activeAds()) { const mo = db.model(a.modelId); const g = db.genOf(mo, a.genId); if (!mo || !g) continue; const u = `/car/${mo.slug}/${g.id}/${a.year}`; if (!seen.has(u)) { seen.add(u); urls.push([u, '0.7', 'daily']); } }
