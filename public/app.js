@@ -207,21 +207,62 @@
     };
   }
 
-  // 조건 칩 → 텍스트 자동 입력
+  // 조건 칩 → 자동 입력. 가산·감가 칩(+20 썬루프 등)은 금액을 바로 고칠 수 있는 줄로 추가
+  const AMT = /^([+\-−])\s?(\d+)\s+(.+)$/;
+  const rowsBox = id => $('#rows_' + id);
+  function addRow(id, sign, amt, name) {
+    const box = rowsBox(id); if (!box) return;
+    if ($$('.cond-row', box).some(r => r.dataset.name === name)) return;
+    const r = document.createElement('div'); r.className = 'cond-row'; r.dataset.name = name; r.dataset.sign = sign;
+    r.innerHTML = '<span class="cr-name"></span><span class="cr-sign">' + (sign === '+' ? '+' : '−') + '</span><input type="number" min="0" step="1" inputmode="numeric" aria-label="' + t('금액(만원)') + '"><span class="cr-unit">' + t('만원') + '</span><button type="button" class="cr-del" aria-label="' + t('삭제') + '">✕</button>';
+    $('.cr-name', r).textContent = name; $('input', r).value = amt;
+    $('.cr-del', r).onclick = () => { r.remove(); syncChips(); };
+    box.appendChild(r);
+  }
+  // 글 상자 안의 "+20 썬루프" 같은 줄은 금액 줄로 옮김 (수정·지난 광고 불러오기 때)
+  function absorb(id) {
+    const ta = $('#' + id), box = rowsBox(id); if (!ta || !box) return;
+    const keep = [];
+    ta.value.split('\n').map(x => x.trim()).filter(Boolean).forEach(line => { const m = line.match(AMT); if (m) addRow(id, m[1] === '+' ? '+' : '-', m[2], m[3]); else keep.push(line); });
+    ta.value = keep.join('\n');
+  }
   $$('.chips').forEach(row => row.addEventListener('click', e => {
     const b = e.target.closest('.chip'); if (!b) return;
-    const ta = $('#' + row.dataset.target);
-    const lines = ta.value.split('\n').map(s => s.trim()).filter(Boolean);
-    const i = lines.indexOf(b.textContent);
-    if (i >= 0) lines.splice(i, 1); else lines.push(b.textContent);
-    ta.value = lines.join('\n'); b.classList.toggle('on', i < 0);
+    const id = row.dataset.target, m = b.textContent.trim().match(AMT);
+    if (m && rowsBox(id)) {
+      const ex = $$('.cond-row', rowsBox(id)).find(r => r.dataset.name === m[3]);
+      if (ex) ex.remove(); else { addRow(id, m[1] === '+' ? '+' : '-', m[2], m[3]); const ins = $$('.cond-row input', rowsBox(id)); ins[ins.length - 1].focus(); }
+    } else {
+      const ta = $('#' + id);
+      const lines = ta.value.split('\n').map(x => x.trim()).filter(Boolean);
+      const i = lines.indexOf(b.textContent);
+      if (i >= 0) lines.splice(i, 1); else lines.push(b.textContent);
+      ta.value = lines.join('\n');
+    }
+    syncChips();
   }));
-  function syncChips() { $$('.chips').forEach(row => { const v = $('#' + row.dataset.target).value.split('\n').map(s => s.trim()); $$('.chip', row).forEach(c => c.classList.toggle('on', v.includes(c.textContent))); }); }
+  function syncChips() {
+    $$('.chips').forEach(row => {
+      const id = row.dataset.target, v = $('#' + id).value.split('\n').map(x => x.trim());
+      const names = rowsBox(id) ? $$('.cond-row', rowsBox(id)).map(r => r.dataset.name) : [];
+      $$('.chip', row).forEach(c => { const m = c.textContent.trim().match(AMT); c.classList.toggle('on', m ? names.includes(m[3]) : v.includes(c.textContent)); });
+    });
+  }
+  ['addCond', 'deductCond'].forEach(absorb);
   ['buyCond', 'addCond', 'deductCond'].forEach(id => $('#' + id).addEventListener('input', syncChips));
   syncChips();
 
   const last = $('#loadLast');
-  if (last) last.onclick = () => { const d = JSON.parse(last.dataset.last); for (const k in d) { const el = form.elements[k]; if (el && d[k]) el.value = d[k]; } syncChips(); };
+  if (last) last.onclick = () => { const d = JSON.parse(last.dataset.last); for (const k in d) { const el = form.elements[k]; if (el && d[k]) el.value = d[k]; } ['addCond', 'deductCond'].forEach(id => { $$('.cond-row', rowsBox(id)).forEach(r => r.remove()); absorb(id); }); syncChips(); };
+
+  // 제출 직전: 금액 줄을 글 상자 앞에 합쳐서 보냄
+  form.addEventListener('submit', () => {
+    ['addCond', 'deductCond'].forEach(id => {
+      const box = rowsBox(id); if (!box) return;
+      const lines = $$('.cond-row', box).map(r => (r.dataset.sign === '+' ? '+' : '-') + (parseInt($('input', r).value, 10) || 0) + ' ' + r.dataset.name);
+      const ta = $('#' + id); ta.value = lines.concat(ta.value.split('\n').map(x => x.trim()).filter(Boolean)).join('\n');
+    });
+  });
 
   // 등록 버튼 중복 클릭 방지
   form.addEventListener('submit', () => { $('#submitBtn').disabled = true; $('#submitBtn').textContent = t('등록 중...'); });

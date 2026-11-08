@@ -405,3 +405,16 @@ html,body{overflow-x:hidden}
 .quota{margin:0 0 12px;padding:10px 14px;border-radius:10px;background:var(--pri-l);color:var(--ink)}.quota.off{background:#fff1f1;color:#c4161c;font-weight:700}
 .w60{width:64px!important;min-width:0!important}
 .small{font-size:.85rem}
+
+/* 광고 접수: 조건 금액 줄 */
+.step-hint{color:var(--ink2)!important;font-weight:600;opacity:1}
+.lbl-hint{display:block;font-size:.8rem;font-weight:600;color:var(--ink2);margin-top:2px}
+.cond-rows{display:flex;flex-direction:column;gap:6px;margin:8px 0}
+.cond-rows:empty{display:none}
+.cond-row{display:flex;align-items:center;gap:8px;padding:6px 8px 6px 12px;border-radius:10px;border:1.5px solid var(--line);background:#fff}
+.cond-rows.add .cond-row{border-color:#b9e0c4;background:#f3fbf5}.cond-rows.ded .cond-row{border-color:#f1c4c4;background:#fff6f6}
+.cr-name{flex:1;min-width:0;font-weight:700;word-break:keep-all}
+.cr-sign{font-weight:900;font-size:1.05rem}.cond-rows.add .cr-sign{color:#1f8a46}.cond-rows.ded .cr-sign{color:#c4161c}
+.cond-row input{width:76px!important;min-width:0!important;padding:8px!important;text-align:right;font-weight:800;font-size:1rem}
+.cr-unit{font-size:.85rem;color:var(--ink2)}
+.cr-del{border:0;background:transparent;font-size:1rem;color:var(--muted);cursor:pointer;padding:6px 8px;border-radius:6px}.cr-del:hover{background:var(--bg2);color:#c4161c}
