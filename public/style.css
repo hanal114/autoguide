@@ -385,3 +385,13 @@ a[href^="tel:"],.btn-call{direction:ltr;unicode-bidi:isolate}
 .how-warn{margin:14px 20px 12px;padding:10px 12px;border-radius:10px;background:#fff1f1;border:1.5px solid #e5484d;color:#c4161c;font-weight:800;font-size:.9rem;word-break:keep-all}
 .how-card .btn-block{margin:0 20px 20px;width:auto}
 @media(max-width:760px){.how-grid{grid-template-columns:1fr}.howto{padding:40px 0}}
+
+/* 모바일 가로 넘침 방지 */
+html,body{overflow-x:hidden}
+.hero-grid>*{min-width:0}
+@media(max-width:900px){.hero-grid{grid-template-columns:minmax(0,1fr)}}
+.hero-title,.hero-sub,.hero-kicker{overflow-wrap:break-word}
+.hot ol{grid-template-columns:repeat(2,minmax(0,1fr))}
+.type-opt{position:relative;overflow:hidden}.type-opt input[type=radio]{width:1px;height:1px}
+@media(max-width:420px){.hdr-right{gap:6px}.hdr-right .btn-sm{padding:7px 9px;font-size:.8rem}.hdr-right .link-btn{font-size:.8rem}.langsw summary{padding:5px 7px}}
+@media(max-width:380px){.hdr{gap:6px}.logo img{height:22px}.langsw .ls-caret{display:none}.hdr-right{gap:4px}.hdr-right .btn-sm{padding:6px 8px;font-size:.76rem}.hdr-right .link-btn{font-size:.76rem}}
