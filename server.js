@@ -50,6 +50,7 @@ function send(res, code, html, type = 'text/html; charset=utf-8', extra = {}) {
   res.writeHead(code, { 'Content-Type': type, 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'X-Frame-Options': 'SAMEORIGIN', ...extra });
   res.end(html);
 }
+const fmtDay = (t) => { const x = new Date(t + 9 * 3600e3); return `${x.getUTCFullYear()}.${x.getUTCMonth() + 1}.${x.getUTCDate()}`; };
 const redirect = (res, to) => { if (to.startsWith('/') && !to.startsWith('/admin')) to = i18n.prefix() + (to === '/' && i18n.prefix() ? '' : to); res.writeHead(303, { Location: to || '/' }); res.end(); };
 const flash = (res, msg) => setCookie(res, 'flash', msg, 0.01);
 function takeFlash(req, res) { const f = cookies(req).flash; if (f) setCookie(res, 'flash', '', 0); return f || ''; }
@@ -229,25 +230,28 @@ async function route(req, res, url, p) {
       const years = [].concat(b.years || []).map(Number).filter(y => g.years.includes(y));
       if (!years.length) return send(res, 200, V.myPage(user, { error: '년식을 하나 이상 선택하세요.' }));
       if (mine.length + years.length > 2000) return send(res, 200, V.myPage(user, { error: '광고 개수 한도를 초과했습니다.' }));
+      const fresh = years.filter(y => !mine.some(a => a.genId === g.id && a.year === y)).length;
+      if (!db.canPost(user, fresh)) return send(res, 200, V.myPage(user, { error: '지금은 광고를 더 등록할 수 없습니다. 고객센터(' + (d.settings.phone || '1551-9335') + ')로 문의해 주세요.' }));
+      const until = db.periodEnd(user);
       const common = { userId: user.id, modelId: mo.id, genId: g.id, company: clean(b.company, 60), contact: clean(b.contact, 30), manager: clean(b.manager, 40), ...(await adText(b)) };
       let n = 0;
       for (const y of years) {
         const price = Math.max(0, Math.min(1000000, parseInt(b['price_' + y], 10) || 0));
         // 같은 차종·년식에 내 광고가 있으면 덮어쓰기 (중복 방지)
         const ex = mine.find(a => a.genId === g.id && a.year === y);
-        if (ex) Object.assign(ex, common, { price, status: 'active', updatedAt: Date.now() });
-        else d.ads.push({ id: db.id(), ...common, year: y, price, status: 'active', createdAt: Date.now(), updatedAt: Date.now(), views: 0 });
+        if (ex) Object.assign(ex, common, { price, status: 'active', updatedAt: Date.now(), expiresAt: until });
+        else { d.ads.push({ id: db.id(), ...common, year: y, price, status: 'active', createdAt: Date.now(), updatedAt: Date.now(), expiresAt: until, views: 0 }); if (d.settings.billingOn && user.coupon) user.coupon.used = (user.coupon.used || 0) + 1; }
         n++;
       }
       db.save();
-      flash(res, `${g.name} ${years.join(', ')}년식 — ${n}건 광고가 등록되어 바로 노출됩니다!`);
+      flash(res, `${g.name} ${years.join(', ')}년식 — ${n}건 광고가 등록되어 바로 노출됩니다! (${fmtDay(until)}까지 노출)`);
       return redirect(res, '/my');
     }
-    if (p === '/my/ads/bump-all') { mine.forEach(a => { a.updatedAt = Date.now(); }); db.save(); flash(res, '전체 광고를 오늘 날짜로 갱신했습니다.'); return redirect(res, '/my'); }
+    if (p === '/my/ads/bump-all') { const until = db.periodEnd(user); mine.forEach(a => { a.updatedAt = Date.now(); if (until) a.expiresAt = until; }); db.save(); flash(res, until ? `전체 광고를 갱신했습니다. ${fmtDay(until)}까지 노출됩니다.` : '전체 광고를 오늘 날짜로 갱신했습니다.'); return redirect(res, '/my'); }
     if ((m = p.match(/^\/my\/ads\/([\w-]+)(?:\/(bump|toggle|delete))?$/))) {
       const a = mine.find(x => x.id === m[1]);
       if (!a) return redirect(res, '/my');
-      if (m[2] === 'bump') { a.updatedAt = Date.now(); flash(res, '갱신했습니다.'); }
+      if (m[2] === 'bump') { const until = db.periodEnd(user); a.updatedAt = Date.now(); if (until) a.expiresAt = until; flash(res, until ? `갱신했습니다. ${fmtDay(until)}까지 노출됩니다.` : '갱신했습니다.'); }
       else if (m[2] === 'toggle') { a.status = a.status === 'active' ? 'hidden' : 'active'; flash(res, '변경했습니다.'); }
       else if (m[2] === 'delete') { d.ads = d.ads.filter(x => x !== a); flash(res, '삭제했습니다.'); }
       else {
