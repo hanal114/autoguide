@@ -287,6 +287,11 @@ async function route(req, res, url, p) {
     }
     if (p === '/admin/backup') { db.flush(); return send(res, 200, JSON.stringify(db.get(), null, 1), 'application/json', { 'Content-Disposition': `attachment; filename="autoguide-backup-${new Date().toISOString().slice(0, 10)}.json"` }); }
   }
+  // 예전 사이트 주소(즐겨찾기·검색결과·홈화면 바로가기)로 들어오면 404 대신 새 홈으로 영구 이동
+  const KNOWN = new Set(['car', 'cars', 'quote', 'my', 'login', 'register', 'logout', 'admin', 'inquiry', 'scam', 'terms', 'privacy', 'uploads', 'img']);
+  if (req.method === 'GET' && (/\.(php|html?|asp|aspx|jsp|cgi)$/i.test(p) || !KNOWN.has(p.split('/')[1]))) {
+    res.writeHead(301, { Location: i18n.prefix() || '/' }); return res.end();
+  }
   return notFound(res, user);
 }
 // 광고 조건 문장: 외국어로 쓰면 한국어로 자동 번역하고 원문은 따로 보관

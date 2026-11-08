@@ -56,6 +56,12 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     }
   }
 
+  // 예전 사이트 주소는 홈으로 이동
+  const legacy = await fetch(BASE + '/index.php', { redirect: 'manual' });
+  const lok = legacy.status === 301;
+  if (!lok) failed++;
+  console.log(`${lok ? 'OK  ' : 'FAIL'} /index.php → 홈 이동 (${legacy.status})`);
+
   // 연식 페이지(샘플 광고가 있는 i30 1세대 2007년)
   const carPage = await (await fetch(BASE + '/car/i30')).text();
   const yearUrl = (carPage.match(/href="(\/car\/i30\/[^"]+\/2007)"/) || [])[1];
