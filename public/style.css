@@ -422,3 +422,4 @@ html,body{overflow-x:hidden}
 /* 참고 시세 */
 .sample.ref{background:#eef2ff;color:#3046b8;border:1px solid #c9d3ff}
 .ad-refnote{margin:12px 0 0;padding:10px 12px;border-radius:10px;background:var(--bg2);color:var(--ink2);font-size:.9rem;word-break:keep-all}
+.mc-cnt.ref{color:#3046b8}
