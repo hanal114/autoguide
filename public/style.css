@@ -418,3 +418,7 @@ html,body{overflow-x:hidden}
 .cond-row input{width:76px!important;min-width:0!important;padding:8px!important;text-align:right;font-weight:800;font-size:1rem}
 .cr-unit{font-size:.85rem;color:var(--ink2)}
 .cr-del{border:0;background:transparent;font-size:1rem;color:var(--muted);cursor:pointer;padding:6px 8px;border-radius:6px}.cr-del:hover{background:var(--bg2);color:#c4161c}
+
+/* 참고 시세 */
+.sample.ref{background:#eef2ff;color:#3046b8;border:1px solid #c9d3ff}
+.ad-refnote{margin:12px 0 0;padding:10px 12px;border-radius:10px;background:var(--bg2);color:var(--ink2);font-size:.9rem;word-break:keep-all}

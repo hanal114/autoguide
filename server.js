@@ -148,7 +148,7 @@ async function route(req, res, url, p) {
     if (r.error) return send(res, 400, JSON.stringify({ error: r.error }), 'application/json');
     const toks = (cookies(req).agq || '').split(',').filter(Boolean).slice(-30); toks.push(r.q.token);
     setCookie(res, 'agq', toks.join(','), 365);
-    flash(res, `요청이 접수되어 수출업자 ${r.q.targets.length}곳에 전달되었습니다. 확정 매입가가 도착하면 이 페이지에 표시됩니다.`);
+    flash(res, r.q.targets.length ? `요청이 접수되어 수출업자 ${r.q.targets.length}곳에 전달되었습니다. 확정 매입가가 도착하면 이 페이지에 표시됩니다.` : '요청이 접수되었습니다. 오토가이드가 수출업자들에게 확인해 확정 매입가를 받아 드립니다. 도착하면 이 페이지에 표시됩니다.');
     return send(res, 200, JSON.stringify({ ok: true, url: i18n.prefix() + '/quote/' + r.q.token }), 'application/json');
   }
   if ((m = p.match(/^\/quote\/([\w-]{10,})(?:\/(select|done|cancel))?$/))) {

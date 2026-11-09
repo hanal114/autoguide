@@ -81,6 +81,5 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function finish(code) {
   server.kill();
-  fs.rmSync(DATA_DIR, { recursive: true, force: true });
-  process.exit(code);
+  setTimeout(() => { try { fs.rmSync(DATA_DIR, { recursive: true, force: true }); } catch {} process.exit(code); }, 200);
 }
