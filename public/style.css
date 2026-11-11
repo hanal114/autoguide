@@ -450,7 +450,7 @@ html,body{overflow-x:hidden}
 
 /* ── 영상 ── */
 .videos{padding:44px 0;background:var(--bg2)}
-.vid-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:16px}
+.vid-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px}
 .vid{margin:0;background:#0a1430;border-radius:14px;overflow:hidden;box-shadow:var(--sh)}
 .vid video{display:block;width:100%;aspect-ratio:16/9;background:#000;object-fit:cover}
 .vid figcaption{padding:12px 14px;color:#fff;font-weight:700;font-size:.95rem;border-top:2px solid #d6af5c}
