@@ -423,3 +423,46 @@ html,body{overflow-x:hidden}
 .sample.ref{background:#eef2ff;color:#3046b8;border:1px solid #c9d3ff}
 .ad-refnote{margin:12px 0 0;padding:10px 12px;border-radius:10px;background:var(--bg2);color:var(--ink2);font-size:.9rem;word-break:keep-all}
 .mc-cnt.ref{color:#3046b8}
+
+/* ── 첫 화면 프리미엄 배경 (히어로 ~ 특허 배너) ── */
+.premium{position:relative;background:radial-gradient(1200px 520px at 85% -10%,rgba(214,175,92,.18),transparent 60%),radial-gradient(900px 500px at -10% 110%,rgba(57,110,255,.16),transparent 60%),linear-gradient(165deg,#0a1430 0%,#0f2150 55%,#0b1838 100%);color:#fff;overflow:hidden}
+.premium::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);background-size:44px 44px;mask-image:linear-gradient(180deg,#000,transparent 75%);-webkit-mask-image:linear-gradient(180deg,#000,transparent 75%);pointer-events:none}
+.premium::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,transparent,#d6af5c,transparent)}
+.premium>*{position:relative}
+.premium .hero{padding-top:52px}
+.premium .venture-badge{background:rgba(214,175,92,.14);color:#e8c977;border:1px solid rgba(214,175,92,.45)}
+.premium .hero-kicker{color:#b9c3dd}
+.premium .hero-title{color:#fff}
+.premium .hero-slash{background:linear-gradient(90deg,#f3d58a,#d6af5c 60%,#b88a2e);-webkit-background-clip:text;background-clip:text;color:transparent}
+.premium .hero-sub{color:#aeb8d2}.premium .hero-sub b{color:#fff}
+.premium .promo{background:linear-gradient(165deg,#ffffff,#f4f1e8);border:1px solid rgba(214,175,92,.55);box-shadow:0 18px 44px rgba(0,0,0,.35);color:var(--ink)}
+.premium .promo .crown path{fill:#c99a3b}.premium .promo .crown rect{fill:#a87c22}
+.premium .promo-t b{color:#a87c22}
+.premium .al{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(4px)}
+.premium .al p{color:#d5dbea}.premium .al b{color:#ff7a7f}.premium .al-warn b{color:#fff}
+.premium .alerts{padding-bottom:14px}
+.cat-head{padding-top:30px;padding-bottom:30px}
+.premium .sec-title{color:#fff}.premium .sec-sub{color:#aeb8d2}
+.premium .patent{background:rgba(255,255,255,.05);border:1px solid rgba(214,175,92,.5);border-left:6px solid #d6af5c;box-shadow:0 10px 30px rgba(0,0,0,.3);margin-bottom:0}
+[dir=rtl] .premium .patent{border-left:1px solid rgba(214,175,92,.5);border-right:6px solid #d6af5c}
+.catalog.nohead{padding-top:28px}
+@media(max-width:600px){.premium .hero{padding-top:30px}.cat-head{padding-top:22px;padding-bottom:24px}}
+
+/* ── 영상 ── */
+.videos{padding:44px 0;background:var(--bg2)}
+.vid-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:16px}
+.vid{margin:0;background:#0a1430;border-radius:14px;overflow:hidden;box-shadow:var(--sh)}
+.vid video{display:block;width:100%;aspect-ratio:16/9;background:#000;object-fit:cover}
+.vid figcaption{padding:12px 14px;color:#fff;font-weight:700;font-size:.95rem;border-top:2px solid #d6af5c}
+@media(max-width:900px){.vid-grid{grid-template-columns:minmax(0,1fr)}}
+
+/* ── 상담 카드 6개 + 제휴 문의 ── */
+.inq-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
+@media(max-width:1100px){.inq-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:900px){.inq-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.inq-card.inq-partner{background:linear-gradient(160deg,#0f2150,#0a1430);border-color:#d6af5c}.inq-card.inq-partner b{color:#fff}.inq-card.inq-partner span{color:#b9c3dd}.inq-card.inq-partner i{color:#e8c977}
+.kind-pick{border:0;padding:0;margin:0 0 14px;display:flex;flex-wrap:wrap;gap:8px}.kind-pick legend{font-weight:600;margin-bottom:8px;padding:0}
+.kind-opt{position:relative;margin:0!important}.kind-opt input{position:absolute;opacity:0;pointer-events:none}
+.kind-opt span{display:inline-block;padding:9px 16px;border:1.5px solid var(--line);border-radius:999px;font-weight:600;cursor:pointer;background:#fff}
+.kind-opt input:checked+span{border-color:var(--pri);background:var(--pri-l);color:var(--pri)}
+.kind-opt input:focus-visible+span{outline:2px solid var(--pri);outline-offset:2px}

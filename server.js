@@ -14,7 +14,7 @@ const Q = require('./lib/quotes');
 db.load();
 const PORT = process.env.PORT || 3000;
 const PUBLIC = path.join(__dirname, 'public');
-const MIME = { '.css': 'text/css; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8', '.json': 'application/json' };
+const MIME = { '.css': 'text/css; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8', '.json': 'application/json', '.mp4': 'video/mp4' };
 
 // ── 쿠키 세션 (서명된 쿠키) ──
 const SECRET = process.env.SESSION_SECRET || db.get().secret;
@@ -58,7 +58,15 @@ function takeFlash(req, res) { const f = cookies(req).flash; if (f) setCookie(re
 function serveFile(res, file, cache) {
   fs.stat(file, (err, st) => {
     if (err || !st.isFile()) return send(res, 404, 'not found', 'text/plain');
-    res.writeHead(200, { 'Content-Type': MIME[path.extname(file).toLowerCase()] || 'application/octet-stream', 'Content-Length': st.size, 'Cache-Control': cache, 'X-Content-Type-Options': 'nosniff' });
+    const type = MIME[path.extname(file).toLowerCase()] || 'application/octet-stream';
+    const m = /^bytes=(\d*)-(\d*)$/.exec((res.req && res.req.headers.range) || '');
+    if (m && (m[1] || m[2])) { // 영상 이어보기(아이폰 사파리는 Range 요청 필수)
+      let start = m[1] ? +m[1] : Math.max(0, st.size - +m[2]); let end = m[1] && m[2] ? Math.min(+m[2], st.size - 1) : st.size - 1;
+      if (start > end || start >= st.size) { res.writeHead(416, { 'Content-Range': `bytes */${st.size}` }); return res.end(); }
+      res.writeHead(206, { 'Content-Type': type, 'Content-Range': `bytes ${start}-${end}/${st.size}`, 'Accept-Ranges': 'bytes', 'Content-Length': end - start + 1, 'Cache-Control': cache, 'X-Content-Type-Options': 'nosniff' });
+      return fs.createReadStream(file, { start, end }).pipe(res);
+    }
+    res.writeHead(200, { 'Content-Type': type, 'Accept-Ranges': 'bytes', 'Content-Length': st.size, 'Cache-Control': cache, 'X-Content-Type-Options': 'nosniff' });
     fs.createReadStream(file).pipe(res);
   });
 }
@@ -98,6 +106,7 @@ async function route(req, res, url, p) {
   // 정적 파일
   if (p.startsWith('/uploads/q/')) return serveFile(res, path.join(db.UPLOAD_DIR, 'q', path.basename(p)), 'private, max-age=86400');
   if (p.startsWith('/uploads/')) return serveFile(res, path.join(db.UPLOAD_DIR, path.basename(p)), 'public, max-age=86400');
+  if (/^\/video\/ag\d\.(mp4|jpg)$/.test(p)) return serveFile(res, path.join(PUBLIC, p), 'public, max-age=604800');
   if (/^\/(style\.css|app\.js|img\/[\w.-]+)$/.test(p)) return serveFile(res, path.join(PUBLIC, p), 'public, max-age=604800');
   if (p === '/favicon.ico') return serveFile(res, path.join(PUBLIC, 'img/favicon.svg'), 'public, max-age=604800');
   if (p === '/healthz') return send(res, 200, 'ok', 'text/plain');
@@ -127,6 +136,7 @@ async function route(req, res, url, p) {
     const who = V.INQ[type][2];
     if ((who === 'exporter' && (!user || user.type !== 'exporter')) || (who === 'member' && !user)) return redirect(res, '/inquiry?type=' + type);
     const v = { name: clean(b.name, 40), phone: clean(b.phone, 30), car: clean(b.car, 100), content: clean(b.content, 3000) };
+    if (type === 'partner') { v.kind = ['제휴 제안', '팝업 광고', '배너 광고', '기타'].includes(b.kind) ? b.kind : '기타'; v.email = clean(b.email, 100); }
     if (!v.name || !v.phone || !v.car || b.agree !== '1') return send(res, 200, V.inquiryPage(type, user, { error: '모든 항목을 입력하고 동의해 주세요.', values: v }));
     d.inquiries = d.inquiries || [];
     d.inquiries.push({ id: db.id(), type, ...v, userId: user ? user.id : null, status: 'new', createdAt: Date.now() });
