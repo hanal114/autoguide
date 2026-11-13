@@ -184,7 +184,29 @@ async function route(req, res, url, p) {
     if (!u || !db.checkPw(clean(b.password, 200), u.pw)) return send(res, 200, V.authPage('login', { error: '아이디 또는 비밀번호가 맞지 않습니다.', values: b }));
     if (u.status === 'blocked') return send(res, 200, V.authPage('login', { error: '이용이 정지된 계정입니다. 고객센터로 문의하세요.' }));
     login(res, 'ag', u.id, 60);
+    if (u.mustChange) return redirect(res, '/my/password');
     return redirect(res, q.next && q.next.startsWith('/') ? q.next : '/my');
+  }
+  if (p === '/find') {
+    const mode = (req.method === 'POST' ? null : q.mode) === 'pw' ? 'pw' : 'id';
+    if (req.method === 'GET') return send(res, 200, V.findPage({ mode }, user));
+    const b = await body(req); const m = b.mode === 'pw' ? 'pw' : 'id';
+    if (limited(ip)) return send(res, 429, V.findPage({ mode: m, error: '잠시 후 다시 시도하세요.' }, user));
+    const digits = x => String(x || '').replace(/\D/g, '');
+    const vals = { loginId: clean(b.loginId, 40), name: clean(b.name, 40), phone: clean(b.phone, 30) };
+    const match = u => u.name.trim() === vals.name && digits(u.phone) && digits(u.phone) === digits(vals.phone);
+    if (!vals.name || digits(vals.phone).length < 7) return send(res, 200, V.findPage({ mode: m, error: '이름과 연락처를 정확히 입력하세요.', values: vals }, user));
+    if (m === 'id') {
+      const found = d.users.filter(match);
+      if (!found.length) return send(res, 200, V.findPage({ mode: m, error: '입력하신 정보와 일치하는 회원이 없습니다.', values: vals }, user));
+      return send(res, 200, V.findPage({ mode: m, found }, user));
+    }
+    const u = d.users.find(x => x.loginId.toLowerCase() === vals.loginId.toLowerCase() && match(x));
+    if (!u) return send(res, 200, V.findPage({ mode: m, error: '아이디, 이름, 연락처가 일치하는 회원이 없습니다.', values: vals }, user));
+    d.pwResets = (d.pwResets || []).filter(r => !(r.userId === u.id && r.status === 'new'));
+    d.pwResets.push({ id: db.id(), userId: u.id, status: 'new', createdAt: Date.now() });
+    db.save();
+    return send(res, 200, V.findPage({ mode: m, msg: '요청이 접수되었습니다. 담당자가 확인 후 등록된 연락처로 임시 비밀번호를 알려 드립니다. 임시 비밀번호로 로그인한 뒤 새 비밀번호로 바꿔 주세요.' }, user));
   }
   if (p === '/register') {
     if (req.method === 'GET') return send(res, 200, V.authPage('register', { type: q.type }, user));
@@ -213,6 +235,16 @@ async function route(req, res, url, p) {
     if (p === '/my') {
       const edit = q.edit ? d.ads.find(a => a.id === q.edit && a.userId === user.id) : null;
       return send(res, 200, V.myPage(user, { msg: takeFlash(req, res), edit, prefill: { model: q.model, gen: q.gen, year: q.year } }), 'text/html; charset=utf-8', { 'Cache-Control': 'no-store' });
+    }
+    if (p === '/my/password') {
+      if (req.method === 'GET') return send(res, 200, V.pwPage(user), 'text/html; charset=utf-8', { 'Cache-Control': 'no-store' });
+      if (limited(ip)) return send(res, 429, V.pwPage(user, { error: '잠시 후 다시 시도하세요.' }));
+      const b = await body(req); const np = clean(b.password, 200);
+      const err = !db.checkPw(clean(b.current, 200), user.pw) ? (user.mustChange ? '임시 비밀번호가 맞지 않습니다.' : '현재 비밀번호가 맞지 않습니다.') : np.length < 6 ? '새 비밀번호는 6자 이상입니다.' : np !== clean(b.password2, 200) ? '새 비밀번호가 서로 다릅니다.' : '';
+      if (err) return send(res, 200, V.pwPage(user, { error: err }));
+      user.pw = db.hashPw(np); delete user.mustChange; db.save();
+      flash(res, '비밀번호를 변경했습니다.');
+      return redirect(res, '/my');
     }
     if (p === '/my/quotes' || p.startsWith('/my/quotes/')) {
       if (user.type !== 'exporter') return redirect(res, '/my');

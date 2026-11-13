@@ -466,3 +466,13 @@ html,body{overflow-x:hidden}
 .kind-opt span{display:inline-block;padding:9px 16px;border:1.5px solid var(--line);border-radius:999px;font-weight:600;cursor:pointer;background:#fff}
 .kind-opt input:checked+span{border-color:var(--pri);background:var(--pri-l);color:var(--pri)}
 .kind-opt input:focus-visible+span{outline:2px solid var(--pri);outline-offset:2px}
+
+/* ── 아이디·비밀번호 찾기 ── */
+.auth-find{display:flex;justify-content:center;gap:12px;margin:14px 0 0;font-size:.92rem}.auth-find a{color:var(--ink2);text-decoration:none}.auth-find a:hover{color:var(--pri);text-decoration:underline}.auth-find span{color:var(--line)}
+.find-tabs{display:grid;grid-template-columns:1fr 1fr;margin:0 0 14px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
+.find-tab{text-align:center;padding:12px;text-decoration:none;font-weight:700;color:var(--muted)}.find-tab.on{background:var(--pri-l);color:var(--pri)}
+.find-res ul{list-style:none;padding:0;margin:10px 0}.find-res li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;border:1px solid var(--line);border-radius:8px;margin-bottom:8px}.find-res li b{font-size:1.15rem;letter-spacing:.04em}.find-res li small{color:var(--muted)}
+.find-res .btn{margin-top:8px}
+.acct-bar{display:flex;justify-content:flex-end;align-items:center;gap:10px;margin:0 0 10px;font-size:.88rem;color:var(--muted)}
+.acct-warn{color:var(--red);font-weight:700;margin-right:auto}
+.reset-box{border:2px solid #f5b301;margin-bottom:16px}.reset-box h2{margin-top:0}
