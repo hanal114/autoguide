@@ -296,14 +296,20 @@
       if (unit === 'sido') { rows = []; box.innerHTML = ''; hint.textContent = `${master ? '총판' : '대리점'} 구역 단위는 시·도입니다 — ${r[0]} 전체.`; return save(); }
       if (!rows.length) rows = [''];
       rows = rows.slice(0, lim);
-      const opts = sel => '<option value="">시·군·구</option>' + r[2].map(g => `<option ${g === sel ? 'selected' : ''}>${g}</option>`).join('');
-      box.innerHTML = rows.map((v, i) => { const [g, ...rest] = v.split(' '); return `<div class="terr-row" data-i="${i}"><select data-g>${opts(g)}</select>${unit === 'dong' ? `<input data-d placeholder="읍·면·동 (예: 역삼1동)" value="${esc(rest.join(' '))}">` : ''}${rows.length > 1 ? '<button type="button" class="link-btn" data-del>삭제</button>' : ''}</div>`; }).join('')
+      const opts = sel => '<option value="">시·군·구</option>' + r[2].map(x => `<option ${x[0] === sel ? 'selected' : ''}>${x[0]}</option>`).join('');
+      const dopts = (g, sel) => { const x = r[2].find(y => y[0] === g); return '<option value="">' + (x ? '읍·면·동 선택' : '시·군·구 먼저') + '</option>' + (x ? x[1].map(d => `<option ${d === sel ? 'selected' : ''}>${d}</option>`).join('') : ''); };
+      box.innerHTML = rows.map((v, i) => { const [g, ...rest] = v.split(' '); return `<div class="terr-row" data-i="${i}"><select data-g>${opts(g)}</select>${unit === 'dong' ? `<select data-d>${dopts(g, rest.join(' '))}</select>` : ''}${rows.length > 1 ? '<button type="button" class="link-btn" data-del>삭제</button>' : ''}</div>`; }).join('')
         + (rows.length < lim ? `<button type="button" class="btn btn-xs btn-ghost" data-add>+ 구역 추가 (${rows.length}/${lim})</button>` : '');
       hint.textContent = `${master ? '총판' : '대리점'} 구역 단위: ${UN[unit]}${lim > 1 ? ` · 최대 ${lim}개` : ''}`;
       save();
     }
-    box.addEventListener('input', e => { const row = e.target.closest('.terr-row'); if (!row) return; const g = row.querySelector('[data-g]').value, dd = row.querySelector('[data-d]'); rows[+row.dataset.i] = (g + (dd && dd.value.trim() ? ' ' + dd.value.trim() : '')).trim(); save(); });
-    box.addEventListener('change', e => box.dispatchEvent(new Event('input', { bubbles: true })) || e);
+    box.addEventListener('change', e => {
+      const row = e.target.closest('.terr-row'); if (!row) return;
+      const g = row.querySelector('[data-g]').value, dd = row.querySelector('[data-d]');
+      const gChanged = e.target.matches('[data-g]');
+      rows[+row.dataset.i] = (g + (dd && !gChanged && dd.value ? ' ' + dd.value : '')).trim();
+      if (gChanged && dd) draw(); else save();
+    });
     box.addEventListener('click', e => {
       if (e.target.closest('[data-add]')) { rows.push(''); draw(); }
       const del = e.target.closest('[data-del]'); if (del) { rows.splice(+del.closest('.terr-row').dataset.i, 1); draw(); }
