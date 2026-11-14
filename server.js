@@ -10,6 +10,7 @@ const A = require('./lib/admin');
 const i18n = require('./lib/i18n');
 const TR = require('./lib/translate');
 const Q = require('./lib/quotes');
+const P = require('./lib/partners');
 
 db.load();
 const PORT = process.env.PORT || 3000;
@@ -97,6 +98,10 @@ async function route(req, res, url, p) {
   const isAdmin = session(req, 'agadm') === 'admin';
   const d = db.get();
 
+  // 영업 파트너 링크(?p=코드) 방문 기록
+  if (req.method === 'GET' && q.p) { const t = P.track(q, cookies(req).agp); if (t) setCookie(res, 'agp', t.code, t.days); }
+  const agp = cookies(req).agp || '';
+
   // 다른 사이트에서 보낸 POST 차단
   if (req.method === 'POST') {
     const origin = req.headers.origin;
@@ -149,11 +154,12 @@ async function route(req, res, url, p) {
   if (p === '/quote/new') {
     const mo = db.model(q.model || ''); const g = db.genOf(mo, q.gen || ''); const y = Number(q.year);
     if (!mo || !g || !g.years.includes(y) || !db.adsFor(mo.id, g.id, y).length) return notFound(res, user);
-    return send(res, 200, Q.newPage(mo, g, y, user, new Set(db.adsFor(mo.id, g.id, y).filter(a => a.userId).map(a => a.userId)).size || db.adsFor(mo.id, g.id, y).length));
+    return send(res, 200, Q.newPage(mo, g, y, user, new Set(db.adsFor(mo.id, g.id, y).filter(a => a.userId).map(a => a.userId)).size || db.adsFor(mo.id, g.id, y).length, P.refOf(agp, user && user.ref)));
   }
   if (p === '/quote' && req.method === 'POST') {
     if (limited(ip)) return send(res, 429, JSON.stringify({ error: '잠시 후 다시 시도하세요.' }), 'application/json');
     const b = await body(req, 40 * 1024 * 1024);
+    b._ref = P.refOf(b.ref, agp, user && user.ref);
     const r = await Q.create(b, user, ip);
     if (r.error) return send(res, 400, JSON.stringify({ error: r.error }), 'application/json');
     const toks = (cookies(req).agq || '').split(',').filter(Boolean).slice(-30); toks.push(r.q.token);
@@ -187,6 +193,7 @@ async function route(req, res, url, p) {
     if (u.mustChange) return redirect(res, '/my/password');
     return redirect(res, q.next && q.next.startsWith('/') ? q.next : '/my');
   }
+  if (p === '/partner') { if (i18n.cur() !== 'ko') { res.writeHead(302, { Location: '/partner' }); return res.end(); } return send(res, 200, P.landing(V, user)); }
   if (p === '/find') {
     const mode = (req.method === 'POST' ? null : q.mode) === 'pw' ? 'pw' : 'id';
     if (req.method === 'GET') return send(res, 200, V.findPage({ mode }, user));
@@ -213,6 +220,7 @@ async function route(req, res, url, p) {
     if (limited(ip)) return send(res, 429, V.authPage('register', { error: '잠시 후 다시 시도하세요.' }));
     const b = await body(req);
     const v = { type: clean(b.type), loginId: clean(b.loginId, 40), name: clean(b.name, 40), phone: clean(b.phone, 30), company: clean(b.company, 60), bizNo: clean(b.bizNo, 20), country: V.COUNTRIES[clean(b.country)] ? clean(b.country) : '', lang: i18n.cur() };
+    if (v.type === 'partner') { v.region = clean(b.region, 60); v.wishDongs = clean(b.wishDongs, 200); } else { const r = P.refOf(agp); if (r) v.ref = r; }
     const err =
       !V.MEMBER[v.type] ? '회원 구분을 선택하세요.' :
       !/^[A-Za-z0-9_.@-]{4,40}$/.test(v.loginId) ? '아이디는 영문·숫자 4자 이상입니다.' :
@@ -220,12 +228,13 @@ async function route(req, res, url, p) {
       clean(b.password, 200).length < 6 ? '비밀번호는 6자 이상입니다.' :
       !v.name || !v.phone ? '이름과 연락처를 입력하세요.' :
       v.type === 'exporter' && !v.company ? '수출회원은 상호(업체명)를 입력하세요.' :
+      v.type === 'partner' && !v.region ? '활동 희망 지역을 입력하세요.' :
       b.agree !== '1' ? '약관에 동의해 주세요.' : '';
     if (err) return send(res, 200, V.authPage('register', { error: err, values: v }));
-    const u = { id: db.id(), ...v, pw: db.hashPw(clean(b.password, 200)), status: v.type === 'exporter' && d.settings.requireApproval ? 'pending' : 'active', createdAt: Date.now() };
+    const u = { id: db.id(), ...v, pw: db.hashPw(clean(b.password, 200)), status: v.type === 'partner' || (v.type === 'exporter' && d.settings.requireApproval) ? 'pending' : 'active', createdAt: Date.now() };
     d.users.push(u); db.save();
     login(res, 'ag', u.id, 60);
-    flash(res, u.type === 'exporter' ? '가입 완료! 바로 아래 접수창에서 첫 광고를 올리세요.' : '가입을 환영합니다!');
+    flash(res, u.type === 'exporter' ? '가입 완료! 바로 아래 접수창에서 첫 광고를 올리세요.' : u.type === 'partner' ? '파트너 신청이 접수되었습니다.' : '가입을 환영합니다!');
     return redirect(res, '/my');
   }
   if (p === '/logout' && req.method === 'POST') { setCookie(res, 'ag', '', 0); return redirect(res, '/'); }
