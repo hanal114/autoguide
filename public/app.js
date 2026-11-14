@@ -319,31 +319,45 @@
   });
 })();
 
-// ── 관리자: 지역으로 배정하기 ──
+// ── 관리자: 지역으로 배정하기 (등급 → 파트너 → 지역) ──
 (function () {
   const f = document.querySelector('[data-assign]'); const dataEl = document.getElementById('regionData'); if (!f || !dataEl) return;
   const REG = JSON.parse(dataEl.textContent), TAKEN = JSON.parse(document.getElementById('ptTaken').textContent), PL = JSON.parse(document.getElementById('ptList').textContent);
   const units = JSON.parse(f.dataset.units), max = Number(f.dataset.max) || 5;
   const pid = f.querySelector('[data-pid]'), sido = f.querySelector('[data-asido]'), sgg = f.querySelector('[data-asgg]'), sggWrap = f.querySelector('[data-asgg-wrap]'), box = f.querySelector('[data-adongs]'), hint = f.querySelector('[data-ahint]');
-  const UN = { sido: '시·도 전체', sigungu: '시·군·구', dong: '읍·면·동' };
-  function cur() { const p = PL.find(x => x.id === pid.value); const r = REG.find(x => x[0] === sido.value); const metro = !r || r[1] === 'metro'; const tier = p ? p.tier : 'agent'; return { p, r, tier, unit: units[(metro ? 'm' : 'p') + (tier === 'master' ? 'm' : 'a')] }; }
-  const key = (tier, k) => TAKEN[tier + '|' + k];
-  function draw() {
-    const { p, r, tier, unit } = cur();
-    if (p && p.sido && !sido.value) { sido.value = p.sido; return draw(); }
-    if (!r) { sgg.innerHTML = '<option value="">시·도 먼저</option>'; box.innerHTML = ''; hint.textContent = ''; return; }
-    sggWrap.hidden = unit === 'sido';
-    const prev = sgg.value;
-    sgg.innerHTML = '<option value="">선택</option>' + r[2].map(([g, ds]) => { const who = unit === 'sigungu' ? key(tier, `${r[0]} ${g}`) : ''; return `<option value="${g}" ${g === prev ? 'selected' : ''}>${g}${who ? ` — ${who}` : unit === 'dong' ? ` (${ds.length}개 동)` : ''}</option>`; }).join('');
-    if (unit === 'dong' && sgg.value) {
-      const ds = (r[2].find(x => x[0] === sgg.value) || [, []])[1];
-      box.innerHTML = ds.map(d => { const who = key(tier, `${r[0]} ${sgg.value} ${d}`); return `<label class="${who ? 'taken' : ''}"><input type="checkbox" name="dongs" value="${d}" ${who ? 'disabled' : ''}> ${d}${who ? ` <small>${who}</small>` : ''}</label>`; }).join('');
-    } else box.innerHTML = '';
-    const lim = tier === 'master' ? 1 : max; const has = p && p.sido === r[0] && tier === 'agent' ? p.n : 0;
-    hint.textContent = !p ? '파트너를 먼저 고르세요.' : unit === 'sido' ? `총판 구역: ${r[0]} 전체${key(tier, r[0]) ? ` (현재 ${key(tier, r[0])})` : ''}` : `${tier === 'master' ? '총판' : '대리점'} 단위: ${UN[unit]} · ${tier === 'master' ? '1곳' : `최대 ${lim}곳 (현재 ${has}곳)`}`;
+  const tierOf = () => (f.querySelector('[data-atier]:checked') || {}).value || 'agent';
+  const unitOf = (tier, r) => units[(!r || r[1] === 'metro' ? 'm' : 'p') + (tier === 'master' ? 'm' : 'a')];
+  const who = (tier, k) => TAKEN[tier + '|' + k];
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  function fillPartners() {
+    const t = tierOf(), list = PL.filter(p => p.tier === t);
+    pid.innerHTML = list.length ? '<option value="">' + (t === 'master' ? '총판' : '대리점') + ' 선택</option>' + list.map(p => `<option value="${p.id}">${esc(p.name)}${p.sido ? ' · ' + esc(p.sido.replace(/(특별시|광역시|특별자치시|특별자치도|통합특별시|도)$/, '')) + ' ' + esc(p.areas.join(', ')) : ' (미배정)'}</option>`).join('')
+      : `<option value="">등록된 ${t === 'master' ? '총판' : '대리점'}이 없습니다 — 파트너 가입 후 배정</option>`;
   }
-  pid.addEventListener('change', () => { sido.value = ''; draw(); });
+  function fillSido() {
+    const t = tierOf(), prev = sido.value;
+    sido.innerHTML = '<option value="">시·도 선택</option>' + REG.map(r => { const u = unitOf(t, r); const w = u === 'sido' ? who(t, r[0]) : ''; return `<option value="${r[0]}" ${r[0] === prev ? 'selected' : ''}>${r[0]}${t === 'master' ? (u === 'sido' ? (w ? ` — 총판 ${w}` : ' (도 전체)') : ' → 구 선택') : (u === 'dong' ? ' → 구 → 동' : ' → 시·군')}</option>`; }).join('');
+  }
+  function draw() {
+    const t = tierOf(), r = REG.find(x => x[0] === sido.value), u = unitOf(t, r), p = PL.find(x => x.id === pid.value);
+    box.innerHTML = ''; sggWrap.hidden = true;
+    if (!r) { hint.textContent = '시·도를 고르세요.'; return; }
+    if (u === 'sido') { hint.textContent = `총판 구역: ${r[0]} 전체${who(t, r[0]) ? ` (현재 ${who(t, r[0])})` : ''}`; return; }
+    if (u === 'sigungu' && t === 'agent') { // 도 → 시·군 여러 개 체크
+      box.innerHTML = r[2].map(([g]) => { const w = who(t, `${r[0]} ${g}`); return `<label class="${w ? 'taken' : ''}"><input type="checkbox" name="sggs" value="${g}" ${w ? 'disabled' : ''}> ${g}${w ? ` <small>${esc(w)}</small>` : ''}</label>`; }).join('');
+      hint.textContent = `대리점: 시·군 최대 ${max}곳${p && p.sido === r[0] ? ` (현재 ${p.n}곳)` : ''}`; return;
+    }
+    sggWrap.hidden = false; const prev = sgg.value;
+    sgg.innerHTML = '<option value="">' + (r[1] === 'metro' ? '구' : '시·군·구') + ' 선택</option>' + r[2].map(([g, ds]) => { const w = u === 'sigungu' ? who(t, `${r[0]} ${g}`) : ''; return `<option value="${g}" ${g === prev ? 'selected' : ''} ${w ? 'disabled' : ''}>${g}${w ? ` — ${w}` : u === 'dong' ? ` (${ds.length}개 동)` : ''}</option>`; }).join('');
+    if (u === 'dong' && sgg.value) {
+      const ds = (r[2].find(x => x[0] === sgg.value) || [, []])[1];
+      box.innerHTML = ds.map(d => { const w = who(t, `${r[0]} ${sgg.value} ${d}`); return `<label class="${w ? 'taken' : ''}"><input type="checkbox" name="dongs" value="${d}" ${w ? 'disabled' : ''}> ${d}${w ? ` <small>${esc(w)}</small>` : ''}</label>`; }).join('');
+    }
+    hint.textContent = t === 'master' ? '총판: 구 1곳' : u === 'dong' ? (sgg.value ? `대리점: 동 최대 ${max}곳${p && p.sido === r[0] ? ` (현재 ${p.n}곳)` : ''}` : '구를 고르면 동 목록이 나옵니다.') : '';
+  }
+  f.querySelectorAll('[data-atier]').forEach(x => x.addEventListener('change', () => { fillPartners(); fillSido(); sgg.value = ''; draw(); }));
+  pid.addEventListener('change', () => { const p = PL.find(x => x.id === pid.value); if (p && p.sido) { sido.value = p.sido; } draw(); });
   sido.addEventListener('change', () => { sgg.value = ''; draw(); });
   sgg.addEventListener('change', draw);
-  draw();
+  fillPartners(); fillSido(); draw();
 })();
