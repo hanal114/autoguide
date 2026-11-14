@@ -318,3 +318,32 @@
     draw();
   });
 })();
+
+// ── 관리자: 지역으로 배정하기 ──
+(function () {
+  const f = document.querySelector('[data-assign]'); const dataEl = document.getElementById('regionData'); if (!f || !dataEl) return;
+  const REG = JSON.parse(dataEl.textContent), TAKEN = JSON.parse(document.getElementById('ptTaken').textContent), PL = JSON.parse(document.getElementById('ptList').textContent);
+  const units = JSON.parse(f.dataset.units), max = Number(f.dataset.max) || 5;
+  const pid = f.querySelector('[data-pid]'), sido = f.querySelector('[data-asido]'), sgg = f.querySelector('[data-asgg]'), sggWrap = f.querySelector('[data-asgg-wrap]'), box = f.querySelector('[data-adongs]'), hint = f.querySelector('[data-ahint]');
+  const UN = { sido: '시·도 전체', sigungu: '시·군·구', dong: '읍·면·동' };
+  function cur() { const p = PL.find(x => x.id === pid.value); const r = REG.find(x => x[0] === sido.value); const metro = !r || r[1] === 'metro'; const tier = p ? p.tier : 'agent'; return { p, r, tier, unit: units[(metro ? 'm' : 'p') + (tier === 'master' ? 'm' : 'a')] }; }
+  const key = (tier, k) => TAKEN[tier + '|' + k];
+  function draw() {
+    const { p, r, tier, unit } = cur();
+    if (p && p.sido && !sido.value) { sido.value = p.sido; return draw(); }
+    if (!r) { sgg.innerHTML = '<option value="">시·도 먼저</option>'; box.innerHTML = ''; hint.textContent = ''; return; }
+    sggWrap.hidden = unit === 'sido';
+    const prev = sgg.value;
+    sgg.innerHTML = '<option value="">선택</option>' + r[2].map(([g, ds]) => { const who = unit === 'sigungu' ? key(tier, `${r[0]} ${g}`) : ''; return `<option value="${g}" ${g === prev ? 'selected' : ''}>${g}${who ? ` — ${who}` : unit === 'dong' ? ` (${ds.length}개 동)` : ''}</option>`; }).join('');
+    if (unit === 'dong' && sgg.value) {
+      const ds = (r[2].find(x => x[0] === sgg.value) || [, []])[1];
+      box.innerHTML = ds.map(d => { const who = key(tier, `${r[0]} ${sgg.value} ${d}`); return `<label class="${who ? 'taken' : ''}"><input type="checkbox" name="dongs" value="${d}" ${who ? 'disabled' : ''}> ${d}${who ? ` <small>${who}</small>` : ''}</label>`; }).join('');
+    } else box.innerHTML = '';
+    const lim = tier === 'master' ? 1 : max; const has = p && p.sido === r[0] && tier === 'agent' ? p.n : 0;
+    hint.textContent = !p ? '파트너를 먼저 고르세요.' : unit === 'sido' ? `총판 구역: ${r[0]} 전체${key(tier, r[0]) ? ` (현재 ${key(tier, r[0])})` : ''}` : `${tier === 'master' ? '총판' : '대리점'} 단위: ${UN[unit]} · ${tier === 'master' ? '1곳' : `최대 ${lim}곳 (현재 ${has}곳)`}`;
+  }
+  pid.addEventListener('change', () => { sido.value = ''; draw(); });
+  sido.addEventListener('change', () => { sgg.value = ''; draw(); });
+  sgg.addEventListener('change', draw);
+  draw();
+})();

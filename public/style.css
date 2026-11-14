@@ -538,3 +538,10 @@ html,body{overflow-x:hidden}
 .dong-list{font-size:.8rem;padding-bottom:10px;margin:0}
 .vac{display:inline-block;font-size:.75rem;border-radius:6px;padding:2px 7px;background:#f1f2f5;color:var(--muted)}
 .pt-legend{display:flex;gap:8px;align-items:center;font-size:.85rem}
+.pt-adv{margin:0 0 10px}.pt-adv>summary{cursor:pointer;font-weight:700;padding:6px 0}
+.pt-assign{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:end}.pt-assign label{display:grid;gap:4px;margin:0}.pt-assign select{width:100%;padding:10px}
+.pt-assign [data-adongs],.pt-assign [data-ahint]{grid-column:1/-1}.pt-assign .btn{justify-self:start}
+@media(max-width:700px){.pt-assign{grid-template-columns:minmax(0,1fr)}}
+.pt-dongs-pick{display:flex;flex-wrap:wrap;gap:6px}.pt-dongs-pick label{display:inline-flex!important;align-items:center;gap:4px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer;font-size:.9rem}
+.pt-dongs-pick label.taken{background:#f1f2f5;color:var(--muted);cursor:not-allowed}.pt-dongs-pick small{color:var(--muted)}
+.dong-grid .x{border:0;background:none;color:var(--pri);cursor:pointer;font-size:.9rem;padding:0 0 0 2px;line-height:1}
