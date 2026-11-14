@@ -515,3 +515,18 @@ html,body{overflow-x:hidden}
 .star-pick{border:0;padding:0;margin:0 0 12px;display:grid;gap:6px}.star-pick legend{font-weight:600;margin-bottom:6px;padding:0}
 .star-pick label{display:flex;align-items:center;gap:8px;margin:0;cursor:pointer}.star-pick span{color:#f5a623;letter-spacing:3px;font-size:1.2rem}
 .deal-bal.low{border:2px solid var(--red)}
+
+/* ── 총판 · 대리점 ── */
+.terr{display:grid;gap:10px;margin:6px 0 14px}.terr label{display:grid;gap:4px;margin:0}
+.terr-areas{display:grid;gap:8px}.terr-row{display:flex;gap:6px;align-items:center}.terr-row select,.terr-row input{flex:1;min-width:0;padding:10px;border:1px solid var(--line);border-radius:8px;font:inherit}
+.terr-hint{margin:0;font-size:.85rem}
+.tier{display:inline-block;font-size:.75rem;font-weight:700;border-radius:6px;padding:2px 7px;margin-right:4px}.tier.master{background:#0f2150;color:#e8c977}.tier.agent{background:var(--pri-l);color:var(--pri)}
+.pt-cfg fieldset{border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:0 0 10px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}.pt-cfg legend{font-weight:700;padding:0 6px}.pt-cfg label{display:flex;align-items:center;gap:6px;margin:0;font-size:.9rem}
+.pt-bulkbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--bg2);border-radius:10px;padding:10px 12px;margin:10px 0}.pt-bulkbar label{display:flex;gap:6px;align-items:center;margin:0}
+.pt-csvhelp{background:var(--bg2);border-radius:8px;padding:10px 12px;font-size:.82rem;white-space:pre-wrap;overflow-x:auto}
+.mono{font-family:ui-monospace,Menlo,monospace;width:100%}
+.terr-sido{border-top:1px solid var(--line);padding:12px 0}.terr-sido h3{margin:0 0 8px;font-size:1.05rem}
+.terr-m{background:var(--bg2);border-radius:10px;padding:10px 12px;margin-bottom:8px}.terr-m small{margin:0 6px;color:var(--muted)}.terr-m.orphan{background:#fff7ec}
+.terr-kids{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.terr-kids>span{background:#fff;border:1px solid var(--line);border-radius:8px;padding:4px 8px;font-size:.85rem}
+.pt-editform{max-width:560px}
+.pt-bulkbar select,.pt-set select,.pt-cfg select{width:auto;max-width:100%;padding:8px 10px}

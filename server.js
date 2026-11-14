@@ -222,7 +222,12 @@ async function route(req, res, url, p) {
     if (limited(ip)) return send(res, 429, V.authPage('register', { error: '잠시 후 다시 시도하세요.' }));
     const b = await body(req);
     const v = { type: clean(b.type), loginId: clean(b.loginId, 40), name: clean(b.name, 40), phone: clean(b.phone, 30), company: clean(b.company, 60), bizNo: clean(b.bizNo, 20), country: V.COUNTRIES[clean(b.country)] ? clean(b.country) : '', lang: i18n.cur() };
-    if (v.type === 'partner') { v.region = clean(b.region, 60); v.wishDongs = clean(b.wishDongs, 200); } else { const r = P.refOf(agp); if (r) v.ref = r; }
+    let terrErr = '';
+    if (v.type === 'partner') {
+      v.tier = b.tier === 'master' ? 'master' : 'agent';
+      const r = P.checkTerr(null, v.tier, clean(b.sido, 20), String(b.areas || '').split('\n').map(x => clean(x, 40)));
+      if (typeof r === 'string') terrErr = r; else { v.sido = r.sido; v.areas = r.areas; v.wish = `${P.TIER[v.tier]} · ${P.terrText(v)}`; }
+    } else { const r = P.refOf(agp); if (r) v.ref = r; }
     const err =
       !V.MEMBER[v.type] ? '회원 구분을 선택하세요.' :
       !/^[A-Za-z0-9_.@-]{4,40}$/.test(v.loginId) ? '아이디는 영문·숫자 4자 이상입니다.' :
@@ -230,7 +235,7 @@ async function route(req, res, url, p) {
       clean(b.password, 200).length < 6 ? '비밀번호는 6자 이상입니다.' :
       !v.name || !v.phone ? '이름과 연락처를 입력하세요.' :
       v.type === 'exporter' && !v.company ? '수출회원은 상호(업체명)를 입력하세요.' :
-      v.type === 'partner' && !v.region ? '활동 희망 지역을 입력하세요.' :
+      v.type === 'partner' && terrErr ? terrErr :
       b.agree !== '1' ? '약관에 동의해 주세요.' : '';
     if (err) return send(res, 200, V.authPage('register', { error: err, values: v }));
     const u = { id: db.id(), ...v, pw: db.hashPw(clean(b.password, 200)), status: v.type === 'partner' || (v.type === 'exporter' && d.settings.requireApproval) ? 'pending' : 'active', createdAt: Date.now() };

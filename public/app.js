@@ -276,3 +276,39 @@
   // 미리 지정된 차종 (차종 페이지의 '광고 올리기' 버튼 등)
   if (fModel.value) pickModel(fModel.value, fGen.value);
 })();
+
+// ── 영업 파트너 구역 선택 (시·도 → 시·군·구 → 읍·면·동) ──
+(function () {
+  const dataEl = document.getElementById('regionData'); if (!dataEl) return;
+  const REG = JSON.parse(dataEl.textContent); // [[name, type, [sgg]]]
+  const UN = { sido: '시·도', sigungu: '시·군·구', dong: '읍·면·동' };
+  document.querySelectorAll('[data-terr]').forEach(root => {
+    const tierS = root.querySelector('[data-tier]'), sidoS = root.querySelector('[data-sido]'), hidden = root.querySelector('[data-areas]');
+    const box = root.querySelector('[data-area-box]'), hint = root.querySelector('[data-hint]');
+    const units = JSON.parse(root.dataset.units), max = Number(root.dataset.max) || 5;
+    let rows = (hidden.value || '').split('\n').map(s => s.trim()).filter(Boolean);
+    const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+    const info = () => { const r = REG.find(x => x[0] === sidoS.value); const metro = !r || r[1] === 'metro'; const master = tierS.value === 'master'; return { r, unit: units[(metro ? 'm' : 'p') + (master ? 'm' : 'a')], lim: master ? 1 : max, master }; };
+    function save() { hidden.value = rows.filter(Boolean).join('\n'); }
+    function draw() {
+      const { r, unit, lim, master } = info();
+      if (!r) { box.innerHTML = ''; hint.textContent = '시·도를 먼저 고르세요.'; return save(); }
+      if (unit === 'sido') { rows = []; box.innerHTML = ''; hint.textContent = `${master ? '총판' : '대리점'} 구역 단위는 시·도입니다 — ${r[0]} 전체.`; return save(); }
+      if (!rows.length) rows = [''];
+      rows = rows.slice(0, lim);
+      const opts = sel => '<option value="">시·군·구</option>' + r[2].map(g => `<option ${g === sel ? 'selected' : ''}>${g}</option>`).join('');
+      box.innerHTML = rows.map((v, i) => { const [g, ...rest] = v.split(' '); return `<div class="terr-row" data-i="${i}"><select data-g>${opts(g)}</select>${unit === 'dong' ? `<input data-d placeholder="읍·면·동 (예: 역삼1동)" value="${esc(rest.join(' '))}">` : ''}${rows.length > 1 ? '<button type="button" class="link-btn" data-del>삭제</button>' : ''}</div>`; }).join('')
+        + (rows.length < lim ? `<button type="button" class="btn btn-xs btn-ghost" data-add>+ 구역 추가 (${rows.length}/${lim})</button>` : '');
+      hint.textContent = `${master ? '총판' : '대리점'} 구역 단위: ${UN[unit]}${lim > 1 ? ` · 최대 ${lim}개` : ''}`;
+      save();
+    }
+    box.addEventListener('input', e => { const row = e.target.closest('.terr-row'); if (!row) return; const g = row.querySelector('[data-g]').value, dd = row.querySelector('[data-d]'); rows[+row.dataset.i] = (g + (dd && dd.value.trim() ? ' ' + dd.value.trim() : '')).trim(); save(); });
+    box.addEventListener('change', e => box.dispatchEvent(new Event('input', { bubbles: true })) || e);
+    box.addEventListener('click', e => {
+      if (e.target.closest('[data-add]')) { rows.push(''); draw(); }
+      const del = e.target.closest('[data-del]'); if (del) { rows.splice(+del.closest('.terr-row').dataset.i, 1); draw(); }
+    });
+    tierS.addEventListener('change', draw); sidoS.addEventListener('change', () => { rows = []; draw(); });
+    draw();
+  });
+})();
