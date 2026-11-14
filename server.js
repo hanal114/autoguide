@@ -11,6 +11,7 @@ const i18n = require('./lib/i18n');
 const TR = require('./lib/translate');
 const Q = require('./lib/quotes');
 const P = require('./lib/partners');
+const DL = require('./lib/deals');
 
 db.load();
 const PORT = process.env.PORT || 3000;
@@ -167,13 +168,14 @@ async function route(req, res, url, p) {
     flash(res, r.q.targets.length ? `요청이 접수되어 수출업자 ${r.q.targets.length}곳에 전달되었습니다. 확정 매입가가 도착하면 이 페이지에 표시됩니다.` : '요청이 접수되었습니다. 오토가이드가 수출업자들에게 확인해 확정 매입가를 받아 드립니다. 도착하면 이 페이지에 표시됩니다.');
     return send(res, 200, JSON.stringify({ ok: true, url: i18n.prefix() + '/quote/' + r.q.token }), 'application/json');
   }
-  if ((m = p.match(/^\/quote\/([\w-]{10,})(?:\/(select|done|cancel))?$/))) {
+  if ((m = p.match(/^\/quote\/([\w-]{10,})(?:\/(select|done|cancel|review))?$/))) {
     const qt = Q.byToken(m[1]); if (!qt) return notFound(res, user);
     if (!m[2]) return send(res, 200, Q.statusPage(qt, user, takeFlash(req, res)), 'text/html; charset=utf-8', { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' });
     if (req.method !== 'POST') return redirect(res, '/quote/' + qt.token);
     const b = await body(req, 5000);
     if (m[2] === 'select' && qt.status === 'open' && !qt.selected && qt.offers.some(o => o.id === b.offer)) { qt.selected = b.offer; flash(res, '업체를 선택했습니다. 이제 서로 연락처가 공개됩니다.'); }
-    if (m[2] === 'done' && qt.selected) { qt.status = 'done'; flash(res, '거래 완료 처리했습니다. 이용해 주셔서 감사합니다!'); }
+    if (m[2] === 'done' && qt.selected && qt.status !== 'done') { DL.complete(qt, 'seller'); flash(res, DL.on() ? '거래 완료 처리했습니다. 아래에서 거래 후기와 업체 평점을 남겨 주세요.' : '거래 완료 처리했습니다. 이용해 주셔서 감사합니다!'); }
+    if (m[2] === 'review' && DL.on() && qt.status === 'done' && !qt.review) { const r = parseInt(b.rating, 10); if (r >= 1 && r <= 5) { qt.review = { rating: r, text: clean(b.text, 500), at: Date.now() }; flash(res, '후기를 남겨 주셔서 감사합니다!'); } }
     if (m[2] === 'cancel' && !qt.selected) { qt.status = 'cancel'; flash(res, '요청을 취소했습니다.'); }
     qt.updatedAt = Date.now(); db.save();
     return redirect(res, '/quote/' + qt.token);
@@ -258,10 +260,16 @@ async function route(req, res, url, p) {
     if (p === '/my/quotes' || p.startsWith('/my/quotes/')) {
       if (user.type !== 'exporter') return redirect(res, '/my');
       if (p === '/my/quotes') return send(res, 200, Q.inboxPage(user), 'text/html; charset=utf-8', { 'Cache-Control': 'no-store' });
-      const mq = p.match(/^\/my\/quotes\/([\w]+)(\/offer)?$/); const qt = mq && Q.byId(mq[1]);
+      const mq = p.match(/^\/my\/quotes\/([\w]+)(\/offer|\/done)?$/); const qt = mq && Q.byId(mq[1]);
       if (!qt || !qt.targets.includes(user.id)) return redirect(res, '/my/quotes');
       if (!mq[2]) return send(res, 200, Q.exporterView(qt, user, takeFlash(req, res)), 'text/html; charset=utf-8', { 'Cache-Control': 'no-store' });
+      if (mq[2] === '/done') {
+        const o = qt.selected && qt.offers.find(x => x.id === qt.selected);
+        if (req.method === 'POST' && DL.on() && o && o.userId === user.id && qt.status !== 'done') { const fee = DL.complete(qt, 'exporter'); db.save(); flash(res, `거래 완료 처리했습니다.${fee ? ` 수수료 ${DL.krw(fee)}이 적립금에서 차감되었습니다.` : ''}`); }
+        return redirect(res, '/my/quotes/' + qt.id);
+      }
       if (req.method !== 'POST' || qt.status !== 'open' || qt.selected) return redirect(res, '/my/quotes/' + qt.id);
+      if (!DL.canOffer(user)) { flash(res, '거래 적립금이 부족해 확정 매입가를 보낼 수 없습니다. 적립금을 입금한 뒤 고객센터로 알려 주세요.'); return redirect(res, '/my/quotes/' + qt.id); }
       const b = await body(req, 10000);
       const price = Math.max(0, Math.min(1000000, parseInt(b.price, 10) || 0));
       const ex = qt.offers.find(o => o.userId === user.id);

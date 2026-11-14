@@ -507,3 +507,11 @@ html,body{overflow-x:hidden}
 .am-chips .chip.on{border-color:var(--pri);background:var(--pri-l);color:var(--pri)}
 .am-hint{margin:10px 0 0;font-size:.88rem;color:var(--muted)}
 .gbtn{max-width:100%;text-align:left;white-space:normal}
+
+/* ── 거래 수수료·후기 ── */
+.deal-off{border:2px dashed #c9ced8}
+.neg{color:var(--red)}
+.stars{color:#f5a623;letter-spacing:2px;font-size:1.05rem}
+.star-pick{border:0;padding:0;margin:0 0 12px;display:grid;gap:6px}.star-pick legend{font-weight:600;margin-bottom:6px;padding:0}
+.star-pick label{display:flex;align-items:center;gap:8px;margin:0;cursor:pointer}.star-pick span{color:#f5a623;letter-spacing:3px;font-size:1.2rem}
+.deal-bal.low{border:2px solid var(--red)}
