@@ -136,36 +136,42 @@
   const CATALOG = JSON.parse($('#catalogData').textContent);
   const CATN = { domestic: t('국산'), import: t('수입'), commercial: t('승합·화물'), heavy: t('특장차') };
   const fModel = $('#f_model'), fGen = $('#f_gen');
-  const input = $('#modelInput'), sug = $('#suggest');
+  const input = $('#modelInput');
   const single = $('#yearBtns').dataset.single === '1';
   const editPrice = $('#priceGrid').dataset.edit;
   let model = null, gen = null;
   const prices = {};
   const preYears = ($('#f_preyears').value || '').split(',').map(Number).filter(Boolean);
 
-  const norm = s => s.toLowerCase().replace(/[\s()·-]/g, '');
-  function search(q) {
-    q = norm(q); if (!q) return [];
-    return CATALOG.filter(m => norm(m.n + m.mk + m.g.map(g => g.n).join('')).includes(q)).slice(0, 12);
+  // 한글 비슷한 모음(ㅐ/ㅔ, ㅒ/ㅖ, ㅙ/ㅚ/ㅞ)은 같은 글자로 보고 검색 — 예: 펠리세이드 → 팰리세이드
+  const VMAP = { 5: 1, 7: 3, 10: 11, 15: 11 };
+  const hfold = s => s.replace(/[가-힣]/g, ch => { const c = ch.charCodeAt(0) - 0xAC00; const L = Math.floor(c / 588), V = Math.floor(c % 588 / 28), T = c % 28; const v = VMAP[V] != null ? VMAP[V] : V; return String.fromCharCode(0xAC00 + L * 588 + v * 28 + T); });
+  const norm = s => hfold(String(s).toLowerCase().replace(/[\s()·\-.]/g, ''));
+  const hay = m => norm(m.n + m.mk + m.s + m.g.map(g => g.n).join(''));
+  const amList = $('#quickModels');
+  let amCat = 'domestic';
+  function drawModels() {
+    const q = norm(input.value);
+    const list = q ? CATALOG.filter(m => hay(m).includes(q)) : CATALOG.filter(m => amCat === 'all' || m.c === amCat);
+    const tabs = ['domestic', 'import', 'commercial', 'heavy'].filter(c => CATALOG.some(m => m.c === c));
+    amList.innerHTML = `<div class="am-tabs" role="tablist">${tabs.map(c => `<button type="button" class="am-tab ${!q && amCat === c ? 'on' : ''}" data-cat="${c}">${CATN[c]} <small>${CATALOG.filter(m => m.c === c).length}</small></button>`).join('')}</div>`
+      + (q ? `<p class="am-hint">${t('검색 결과')} ${list.length}</p>` : '')
+      + (list.length ? `<div class="am-chips">${list.map(m => `<button type="button" class="chip ${model && model.s === m.s ? 'on' : ''}" data-s="${m.s}">${m.n}<small>${m.mk}</small></button>`).join('')}</div>`
+        : `<p class="am-hint">${t('검색 결과 없음 — 관리자에게 차종 추가를 요청하세요')}</p>`);
   }
-  input.addEventListener('input', () => {
-    const r = search(input.value);
-    sug.innerHTML = r.map(m => `<button type="button" data-s="${m.s}"><b>${m.n}</b><small>${m.mk} · ${CATN[m.c]}</small></button>`).join('') || (input.value ? '<p>' + t('검색 결과 없음 — 관리자에게 차종 추가를 요청하세요') + '</p>' : '');
-    sug.classList.toggle('open', !!input.value);
+  input.addEventListener('input', drawModels);
+  input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); const f = amList.querySelector('.am-chips .chip'); if (f) pickModel(f.dataset.s); } });
+  amList.addEventListener('click', e => {
+    const tb = e.target.closest('.am-tab'); if (tb) { amCat = tb.dataset.cat; input.value = ''; return drawModels(); }
+    const b = e.target.closest('.chip'); if (b) pickModel(b.dataset.s);
   });
-  sug.addEventListener('click', e => { const b = e.target.closest('button'); if (b) pickModel(b.dataset.s); });
-  input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); const f = sug.querySelector('button'); if (f) pickModel(f.dataset.s); } });
-
-  // 인기 차종 바로가기
-  const popular = ['porter', 'bongo3', 'avante', 'sonata', 'grandeur', 'santafe', 'sorento', 'sportage', 'tucson', 'carnival', 'starex', 'morning', 'k5', 'i30'];
-  $('#quickModels').innerHTML = '<span>' + t('자주 쓰는 차종') + '</span>' + popular.map(s => CATALOG.find(m => m.s === s)).filter(Boolean).map(m => `<button type="button" class="chip" data-s="${m.s}">${m.n}</button>`).join('');
-  $('#quickModels').addEventListener('click', e => { const b = e.target.closest('button'); if (b) pickModel(b.dataset.s); });
+  drawModels();
 
   function pickModel(slug, keepGen) {
     model = CATALOG.find(m => m.s === slug); if (!model) return;
-    fModel.value = slug; input.value = ''; sug.classList.remove('open'); sug.innerHTML = '';
+    fModel.value = slug; input.value = ''; amCat = model.c; drawModels();
     $('#pickedModel').innerHTML = `${t('선택: ')}<b>${model.n}</b> <small>${model.mk}</small> <button type="button" class="link-btn" id="chgModel">${t('변경')}</button>`;
-    $('#chgModel').onclick = () => { model = gen = null; fModel.value = fGen.value = ''; $('#pickedModel').innerHTML = ''; ['stepGen', 'stepYear', 'stepPrice'].forEach(i => { $('#' + i).hidden = true; }); input.focus(); refresh(); };
+    $('#chgModel').onclick = () => { model = gen = null; fModel.value = fGen.value = ''; $('#pickedModel').innerHTML = ''; drawModels(); ['stepGen', 'stepYear', 'stepPrice'].forEach(i => { $('#' + i).hidden = true; }); input.focus(); refresh(); };
     $('#stepGen').hidden = false;
     $('#genBtns').innerHTML = model.g.map(g => `<button type="button" class="gbtn" data-g="${g.id}">${g.n}<small>${g.y[0] || ''}~${g.y[g.y.length - 1] || ''}</small></button>`).join('');
     $$('#genBtns .gbtn').forEach(b => b.onclick = () => pickGen(b.dataset.g));
