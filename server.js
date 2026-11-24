@@ -109,6 +109,12 @@ async function route(req, res, url, p) {
     if (origin && new URL(origin).host !== req.headers.host) return send(res, 403, 'forbidden', 'text/plain');
   }
 
+  // 준비중 모드: 관리자 외에는 모든 화면을 막고 안내 팝업만 보여 줌
+  if (d.settings.maintenance && !isAdmin && !p.startsWith('/admin') && p !== '/healthz' && p !== '/favicon.ico' && !/^\/(style\.css|app\.js|img\/[\w.-]+)$/.test(p)) {
+    if (p === '/robots.txt') return send(res, 200, 'User-agent: *\nDisallow: /\n', 'text/plain; charset=utf-8');
+    return send(res, 503, V.maintenancePage(d.settings.phone || '1551-9335'), 'text/html; charset=utf-8', { 'Cache-Control': 'no-store', 'Retry-After': '86400', 'X-Robots-Tag': 'noindex' });
+  }
+
   // 정적 파일
   if (p.startsWith('/uploads/q/')) return serveFile(res, path.join(db.UPLOAD_DIR, 'q', path.basename(p)), 'private, max-age=86400');
   if (p.startsWith('/uploads/')) return serveFile(res, path.join(db.UPLOAD_DIR, path.basename(p)), 'public, max-age=86400');

@@ -26,7 +26,7 @@ const checks = [
 ];
 
 const server = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], {
-  env: { ...process.env, PORT: String(PORT), DATA_DIR, NODE_ENV: 'test', ADMIN_PASSWORD: 'test-admin-pw' },
+  env: { ...process.env, PORT: String(PORT), DATA_DIR, NODE_ENV: 'test', ADMIN_PASSWORD: 'test-admin-pw', MAINTENANCE: '0' },
   stdio: ['ignore', 'pipe', 'pipe'],
 });
 let log = '';
