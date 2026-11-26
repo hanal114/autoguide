@@ -155,6 +155,19 @@ async function route(req, res, url, p) {
     db.save();
     return send(res, 200, V.inquiryPage(type, user, { msg: '접수되었습니다. 빠르게 연락드리겠습니다.' }));
   }
+  if (p === '/ins' && req.method === 'POST') {
+    const b = await body(req, 10000); const type = V.INS[b.type] ? b.type : 'carins';
+    if (limited(ip)) return send(res, 429, V.insDonePage(type, user, '잠시 후 다시 시도하세요.'));
+    const birth = String(b.birth || '').replace(/\D/g, ''), phone = clean(b.phone, 20);
+    const v = { name: clean(b.name, 40), phone, birth, sex: b.sex === '여' ? '여' : b.sex === '남' ? '남' : '' };
+    if (!v.name || !/^0\d{8,10}$/.test(phone.replace(/\D/g, '')) || !/^(\d{6}|\d{8})$/.test(birth) || !v.sex || b.agree !== '1' || b.agree3 !== '1') return send(res, 200, V.insDonePage(type, user, '이름, 연락처, 생년월일, 성별을 정확히 입력하고 필수 항목에 동의해 주세요.'));
+    const extra = type === 'carins' ? { carNo: clean(b.carNo, 20), expire: clean(b.expire, 10) } : { job: clean(b.job, 40), use: clean(b.use, 30) };
+    const content = [`생년월일 ${birth} · ${v.sex}`, type === 'carins' ? (extra.expire ? `보험 만기 ${extra.expire}` : '') : [extra.job && `직업 ${extra.job}`, extra.use && `용도 ${extra.use}`].filter(Boolean).join(' · '), '개인정보 수집·이용, 제3자 제공 동의'].filter(Boolean).join('\n');
+    d.inquiries = d.inquiries || [];
+    d.inquiries.push({ id: db.id(), type, name: v.name, phone, car: type === 'carins' ? (extra.carNo || '-') : '-', content, ins: { ...v, ...extra }, consentAt: Date.now(), userId: user ? user.id : null, status: 'new', createdAt: Date.now() });
+    db.save();
+    return send(res, 200, V.insDonePage(type, user));
+  }
   if (p === '/scam') { if (i18n.cur() !== 'ko') { res.writeHead(302, { Location: '/scam' }); return res.end(); } return send(res, 200, V.scamPage(user)); }
 
   // 가격확정 요청 (판매자)

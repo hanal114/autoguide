@@ -361,3 +361,16 @@
   sgg.addEventListener('change', draw);
   fillPartners(); fillSido(); draw();
 })();
+
+// 영상 좌우 넘기기
+document.querySelectorAll('[data-slider]').forEach(function (sl) {
+  var tr = sl.querySelector('.vid-track'), items = tr.children, dots = sl.querySelectorAll('.vs-dots button'), prev = sl.querySelector('.vs-prev'), next = sl.querySelector('.vs-next');
+  function idx() { var w = items[0].getBoundingClientRect().width + 14; return Math.round(tr.scrollLeft / w); }
+  function go(i) { i = Math.max(0, Math.min(items.length - 1, i)); tr.scrollTo({ left: items[i].offsetLeft - tr.offsetLeft, behavior: 'smooth' }); }
+  function upd() { var i = idx(), max = tr.scrollWidth - tr.clientWidth - 4; dots.forEach(function (d, k) { d.classList.toggle('on', k === i); }); prev.disabled = tr.scrollLeft < 4; next.disabled = tr.scrollLeft >= max; }
+  prev.addEventListener('click', function () { go(idx() - 1); }); next.addEventListener('click', function () { go(idx() + 1); });
+  dots.forEach(function (d, k) { d.addEventListener('click', function () { go(k); }); });
+  var t; tr.addEventListener('scroll', function () { clearTimeout(t); t = setTimeout(function () { upd(); [].forEach.call(tr.querySelectorAll('video'), function (v) { var r = v.getBoundingClientRect(), tr2 = tr.getBoundingClientRect(); if (!v.paused && (r.right < tr2.left + 20 || r.left > tr2.right - 20)) v.pause(); }); }, 80); }, { passive: true });
+  [].forEach.call(tr.querySelectorAll('video'), function (v) { v.addEventListener('play', function () { [].forEach.call(document.querySelectorAll('video'), function (o) { if (o !== v) o.pause(); }); }); });
+  upd();
+});

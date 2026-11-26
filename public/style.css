@@ -550,3 +550,44 @@ html,body{overflow-x:hidden}
 .seg input{position:absolute;opacity:0}.seg small{font-weight:400;color:var(--muted);font-size:.8rem}
 .seg label:has(input:checked){background:var(--ink);color:#fff}.seg label:has(input:checked) small{color:#cfd3dc}
 .pt-assign [hidden]{display:none!important}
+
+/* ── 영상 좌우 넘기기 ── */
+.vid-slider{position:relative;margin-top:16px}
+.vid-track{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:4px}
+.vid-track::-webkit-scrollbar{display:none}
+.vid-track .vid{flex:0 0 calc(50% - 7px);scroll-snap-align:start}
+.vid-no{display:inline-block;margin-right:8px;font-size:.78rem;color:#d6af5c;font-weight:800}
+.vs-btn{position:absolute;top:calc(50% - 40px);transform:translateY(-50%);z-index:2;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.94);color:#0f2150;font-size:28px;line-height:42px;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer}
+.vs-prev{left:-14px}.vs-next{right:-14px}.vs-btn[disabled]{opacity:0;pointer-events:none}
+.vs-dots{display:flex;justify-content:center;gap:8px;margin-top:14px}
+.vs-dots button{width:9px;height:9px;padding:0;border-radius:99px;border:0;background:#c9cfdb;cursor:pointer;transition:width .2s}
+.vs-dots button.on{width:26px;background:#0f2150}
+.vs-hint{display:none;text-align:center;margin:8px 0 0;font-size:.85rem;color:var(--mut,#8a92a6)}
+@media(max-width:900px){.vid-track .vid{flex-basis:88%}.vs-btn{display:none}.vs-hint{display:block}}
+
+/* ── 보험 비교견적 ── */
+.ins{padding:40px 0 8px}
+.ins-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px;align-items:start}
+.ins-card{background:#fff;border-radius:16px;box-shadow:var(--sh);overflow:hidden;border:1px solid #e6eaf2}
+.ins-card>summary{list-style:none;display:flex;align-items:center;gap:14px;padding:18px;cursor:pointer}
+.ins-card>summary::-webkit-details-marker{display:none}
+.ins-carins>summary{background:linear-gradient(135deg,#eaf2ff,#f6f9ff)}
+.ins-driverins>summary{background:linear-gradient(135deg,#e9f8f1,#f5fcf8)}
+.ins-ic{font-size:30px;width:52px;height:52px;flex:0 0 52px;display:grid;place-items:center;background:#fff;border-radius:14px;box-shadow:0 2px 8px rgba(15,33,80,.08)}
+.ins-tx{flex:1;min-width:0}.ins-tx b{display:block;font-size:1.12rem;color:#0f2150}.ins-tx small{display:block;color:#5b6477;margin-top:3px;line-height:1.45}
+.ins-go{flex:0 0 auto;background:#0f2150;color:#fff;font-weight:700;font-size:.88rem;padding:9px 13px;border-radius:999px;white-space:nowrap}
+.ins-card[open] .ins-go{background:#d6af5c;color:#14213d}
+.ins-form{padding:16px 18px 18px;display:grid;gap:10px}
+.ins-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ins-form label{display:grid;gap:4px;font-size:.88rem;font-weight:600;color:#344}
+.ins-form input:not([type=checkbox]):not([type=radio]),.ins-form select{width:100%;padding:11px 12px;border:1px solid #d5dbe6;border-radius:10px;font:inherit;font-weight:400;background:#fff}
+.ins-sex{border:0;margin:0;padding:0;display:flex;gap:8px;align-items:end;flex-wrap:wrap}
+.ins-sex legend{font-size:.88rem;font-weight:600;color:#344;padding:0;margin-bottom:4px;width:100%}
+.ins-sex label{display:flex!important;align-items:center;gap:6px;border:1px solid #d5dbe6;border-radius:10px;padding:10px 16px;flex:1;justify-content:center;cursor:pointer}
+.ins-sex label:has(input:checked){border-color:#0f2150;background:#eef2fb}
+.ins-form label.check{display:flex;align-items:flex-start;gap:8px;font-weight:400;font-size:.86rem}
+.ins-terms{display:inline;color:#6a7386}.ins-terms summary{display:inline;cursor:pointer;text-decoration:underline;margin-left:4px}
+.ins-terms[open]{display:block;margin-top:4px;padding:8px 10px;background:#f5f7fb;border-radius:8px;font-size:.8rem;line-height:1.5}
+.ins-note{margin:0;text-align:center;font-size:.78rem;color:#8a92a6}
+@media(max-width:900px){.ins-grid{grid-template-columns:minmax(0,1fr)}.ins-go{font-size:.8rem;padding:8px 11px}}
+@media(max-width:420px){.ins-row{grid-template-columns:minmax(0,1fr)}}
