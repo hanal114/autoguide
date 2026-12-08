@@ -2,6 +2,7 @@
   'use strict';
   const BASE = document.documentElement.dataset.base || '';
   const t = k => (window.AG_T && window.AG_T[k]) || k;
+  const tf = (k, v) => t(k).replace(/\{(\w+)\}/g, (m, n) => (v[n] != null ? v[n] : ''));
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 
@@ -89,7 +90,7 @@
     const thumbs = $('#qThumbs'), info = $('#qPhotoInfo'), status = $('#qStatus'), btn = $('#qSubmit');
     const draw = () => {
       thumbs.innerHTML = photos.map((p, i) => `<div class="th"><img src="${p}" alt=""><button type="button" data-i="${i}" aria-label="삭제">✕</button>${i === 0 ? '<em>대표</em>' : ''}</div>`).join('');
-      info.textContent = photos.length + ' / ' + MAX + '장';
+      info.textContent = tf('{n} / {max}장', { n: photos.length, max: MAX });
     };
     thumbs.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { photos.splice(+b.dataset.i, 1); draw(); } });
     const shrink = f => new Promise(ok => {
@@ -103,22 +104,22 @@
     });
     $('#qPhotos').addEventListener('change', async e => {
       const files = [...e.target.files].slice(0, MAX - photos.length);
-      status.textContent = '사진 준비 중...';
+      status.textContent = t('사진 준비 중...');
       for (const f of files) { const d = await shrink(f); if (d) photos.push(d); draw(); }
-      status.textContent = photos.length ? '정보를 입력하고 요청을 보내세요' : '사진을 선택하세요';
+      status.textContent = photos.length ? t('정보를 입력하고 요청을 보내세요') : t('사진을 선택하세요');
       e.target.value = '';
     });
     qf.addEventListener('submit', async e => {
       e.preventDefault();
-      if (!photos.length) { status.textContent = '사진을 1장 이상 올려주세요'; return; }
+      if (!photos.length) { status.textContent = t('사진을 1장 이상 올려주세요'); return; }
       const fd = new FormData(qf); const data = { photos };
       for (const [k, v] of fd.entries()) { if (k === 'options') (data.options = data.options || []).push(v); else data[k] = v; }
-      btn.disabled = true; status.textContent = '보내는 중... (사진 ' + photos.length + '장)';
+      btn.disabled = true; status.textContent = tf('보내는 중... (사진 {n}장)', { n: photos.length });
       try {
         const r = await fetch(BASE + qf.dataset.action, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
         const j = await r.json();
-        if (j.ok) location.href = j.url; else { status.textContent = j.error || '오류가 발생했습니다'; btn.disabled = false; }
-      } catch (err) { status.textContent = '전송 실패 — 네트워크를 확인하세요'; btn.disabled = false; }
+        if (j.ok) location.href = j.url; else { status.textContent = j.error || t('오류가 발생했습니다'); btn.disabled = false; }
+      } catch (err) { status.textContent = t('전송 실패 — 네트워크를 확인하세요'); btn.disabled = false; }
     });
   }
 
@@ -126,7 +127,7 @@
   const sSido = $('#scrapSido');
   if (sSido) {
     const REG = JSON.parse($('#scrapRegions').textContent), sSgg = $('#scrapSgg');
-    const fill = () => { const list = REG[sSido.value] || []; const keep = sSgg.dataset.v; sSgg.innerHTML = '<option value="">' + (list.length ? '선택' : '시·도를 먼저 고르세요') + '</option>' + list.map(g => '<option' + (g === keep ? ' selected' : '') + '>' + g + '</option>').join(''); sSgg.dataset.v = ''; };
+    const fill = () => { const list = REG[sSido.value] || []; const keep = sSgg.dataset.v; sSgg.innerHTML = '<option value="">' + (list.length ? t('선택') : t('시·도를 먼저 고르세요')) + '</option>' + list.map(g => '<option' + (g === keep ? ' selected' : '') + '>' + g + '</option>').join(''); sSgg.dataset.v = ''; };
     sSido.addEventListener('change', fill); fill();
     const sp = [], SMAX = 5, th = $('#scrapThumbs'), box = $('#scrapPhotoData');
     const sdraw = () => {
@@ -438,45 +439,52 @@ document.querySelectorAll('[data-slider]').forEach(function (sl) {
 
 // 폐차 vs 수출 계산기
 (function () {
+  var BASE = document.documentElement.dataset.base || '', FOREIGN = !!window.AG_T, LANG = document.documentElement.lang || 'ko';
+  function t(k) { return (window.AG_T && window.AG_T[k]) || k; }
+  function tf(k, v) { return t(k).replace(/\{(\w+)\}/g, function (m, n) { return v[n] != null ? v[n] : ''; }); }
   var f = document.querySelector('[data-calc]'); if (!f) return;
   var out = f.parentNode.querySelector('.calc-out'), inp = f.model, gs = f.gen, ys = f.year, dl = document.getElementById('calc-models'), models = [], cur = null;
   function norm(s) { return String(s || '').toLowerCase().replace(/[\s\-·()]/g, '').replace(/ㅔ/g, 'ㅐ').replace(/세/g, '새').replace(/레/g, '래').replace(/페/g, '패'); }
-  function load() { if (models.length) return Promise.resolve(); return fetch('/api/calc-models').then(function (r) { return r.json(); }).then(function (l) { models = l; dl.innerHTML = l.map(function (m) { return '<option value="' + m.n + '">' + m.b + '</option>'; }).join(''); }); }
+  function load() { if (models.length) return Promise.resolve(); return fetch(BASE + '/api/calc-models').then(function (r) { return r.json(); }).then(function (l) { models = l; dl.innerHTML = l.map(function (m) { return '<option value="' + m.n + '">' + m.b + '</option>'; }).join(''); }); }
   inp.addEventListener('focus', load, { once: true });
   function pick() {
     var v = norm(inp.value); cur = null;
     for (var i = 0; i < models.length; i++) if (norm(models[i].n) === v) { cur = models[i]; break; }
     if (!cur && v.length >= 2) for (var j = 0; j < models.length; j++) if (norm(models[j].n).indexOf(v) === 0) { cur = models[j]; break; }
-    gs.innerHTML = cur ? cur.g.map(function (g) { return '<option value="' + g[0] + '">' + g[1] + ' (' + g[2][0] + '~' + g[2][g[2].length - 1] + ')</option>'; }).join('') : '<option value="">차종을 먼저 고르세요</option>';
+    gs.innerHTML = cur ? cur.g.map(function (g) { return '<option value="' + g[0] + '">' + g[1] + ' (' + g[2][0] + '~' + g[2][g[2].length - 1] + ')</option>'; }).join('') : '<option value="">' + t('차종을 먼저 고르세요') + '</option>';
     gs.disabled = !cur; if (cur) gs.selectedIndex = cur.g.length - 1; years();
   }
   function years() {
     var g = cur && cur.g.filter(function (x) { return x[0] === gs.value; })[0];
-    ys.innerHTML = g ? g[2].slice().reverse().map(function (y) { return '<option>' + y + '</option>'; }).join('') : '<option value="">세대를 먼저 고르세요</option>';
+    ys.innerHTML = g ? g[2].slice().reverse().map(function (y) { return '<option>' + y + '</option>'; }).join('') : '<option value="">' + t('세대를 먼저 고르세요') + '</option>';
     ys.disabled = !g;
   }
   inp.addEventListener('input', function () { load().then(pick); });
   inp.addEventListener('change', function () { load().then(pick); });
   gs.addEventListener('change', years);
-  function won(v) { return v >= 10000 ? (Math.floor(v / 10000) + '억' + (v % 10000 ? ' ' + (v % 10000).toLocaleString() + '만원' : '원')) : v.toLocaleString() + '만원'; }
+  function won(v) { if (FOREIGN) return (v * 10000).toLocaleString(LANG === 'ru' ? 'ru-RU' : 'en-US') + t('원 단위'); return v >= 10000 ? (Math.floor(v / 10000) + '억' + (v % 10000 ? ' ' + (v % 10000).toLocaleString() + '만원' : '원')) : v.toLocaleString() + '만원'; }
+  function range(a, b) { return FOREIGN ? won(a) + ' – ' + won(b) : a + '~' + b + '만원'; }
   function show(d) {
     var gap = d.exportMax - d.scrap, times = d.scrap > 0 ? Math.round(d.exportMax / d.scrap * 10) / 10 : 0;
-    var label = d.real ? '수출업자 ' + d.real + '곳 공개 최고가' : d.sample ? '참고 시세' : '아직 공개된 매입가 없음';
+    var label = d.real ? tf('수출업자 {n}곳 공개 최고가', { n: d.real }) : d.sample ? t('참고 시세') : t('아직 공개된 매입가 없음');
     var max = Math.max(d.exportMax, d.scrapHigh, 1);
-    out.innerHTML = '<p class="calc-car">' + d.maker + ' ' + d.model + ' · ' + d.gen + ' · ' + d.year + '년식</p>' +
-      '<div class="calc-bars"><div class="cb cb-scrap"><span>폐차하면</span><div class="bar"><i style="width:' + Math.max(4, d.scrap / max * 100) + '%"></i></div><b>약 ' + won(d.scrap) + '</b><small>' + (d.scrapSrc === 'web' ? '웹 시세 · ' + d.scrapClass + ' ' + d.scrapLow + '~' + d.scrapHigh + '만원' : '계산값 · ' + d.scrapLow + '~' + d.scrapHigh + '만원 · 공차중량 약 ' + d.weight.toLocaleString() + 'kg 기준') + '</small></div>' +
-      '<div class="cb cb-exp"><span>수출로 팔면</span><div class="bar"><i style="width:' + (d.exportMax ? Math.max(4, d.exportMax / max * 100) : 0) + '%"></i></div><b>' + (d.exportMax ? won(d.exportMax) : '가격확정 요청으로 확인') + '</b><small>' + label + '</small></div></div>' +
-      (d.exportMax > d.scrapHigh ? '<p class="calc-gap">폐차보다 <b>약 ' + won(gap) + ' 더</b>' + (times >= 2 ? ' (약 ' + times + '배)' : '') + (d.sample ? ' 받을 수 있어요 <small>(참고 시세 기준)</small></p>' : ' 받을 수 있어요</p>') : d.exportMax ? '<p class="calc-gap calc-gap-s">이 차는 폐차와 큰 차이가 없을 수 있어요. 가격확정 요청으로 실제 매입가를 받아 보세요.</p>' : '') +
-      (d.scrapSrc === 'web' ? '<p class="calc-src">폐차 시세 출처: ' + d.scrapSources.map(function (x) { return '<a href="' + x.url + '" target="_blank" rel="noopener nofollow">' + x.name + '</a>'; }).join(', ') + ' (' + d.scrapChecked + ' 확인)</p>' : '') + '<div class="calc-acts"><a class="btn btn-gold" href="' + d.quote + '">사진 올리고 확정 매입가 받기</a><a class="btn btn-line" href="' + d.url + '">매입가·조건 자세히</a><button type="button" class="btn btn-line" data-share>결과 공유</button></div>';
+    var scrapNote = d.scrapSrc === 'web' ? tf('웹 시세 · {cls} {range}', { cls: d.scrapClass, range: range(d.scrapLow, d.scrapHigh) }) : tf('계산값 · {range} · 공차중량 약 {w}kg 기준', { range: range(d.scrapLow, d.scrapHigh), w: d.weight.toLocaleString() });
+    var gapHtml = d.exportMax > d.scrapHigh ? '<p class="calc-gap">' + tf('폐차보다 <b>약 {gap} 더</b>{times} 받을 수 있어요', { gap: won(gap), times: times >= 2 ? tf(' (약 {t}배)', { t: times }) : '' }) + (d.sample ? ' <small>' + t('(참고 시세 기준)') + '</small>' : '') + '</p>'
+      : d.exportMax ? '<p class="calc-gap calc-gap-s">' + t('이 차는 폐차와 큰 차이가 없을 수 있어요. 가격확정 요청으로 실제 매입가를 받아 보세요.') + '</p>' : '';
+    var srcHtml = d.scrapSrc === 'web' ? '<p class="calc-src">' + tf('폐차 시세 출처: {list} ({date} 확인)', { list: d.scrapSources.map(function (x) { return '<a href="' + x.url + '" target="_blank" rel="noopener nofollow">' + x.name + '</a>'; }).join(', '), date: d.scrapChecked }) + '</p>' : '';
+    out.innerHTML = '<p class="calc-car">' + d.maker + ' ' + d.model + ' · ' + d.gen + ' · ' + tf('{year}년식', { year: d.year }) + '</p>' +
+      '<div class="calc-bars"><div class="cb cb-scrap"><span>' + t('폐차하면') + '</span><div class="bar"><i style="width:' + Math.max(4, d.scrap / max * 100) + '%"></i></div><b>' + tf('약 {v}', { v: won(d.scrap) }) + '</b><small>' + scrapNote + '</small></div>' +
+      '<div class="cb cb-exp"><span>' + t('수출로 팔면') + '</span><div class="bar"><i style="width:' + (d.exportMax ? Math.max(4, d.exportMax / max * 100) : 0) + '%"></i></div><b>' + (d.exportMax ? won(d.exportMax) : t('가격확정 요청으로 확인')) + '</b><small>' + label + '</small></div></div>' +
+      gapHtml + srcHtml + '<div class="calc-acts"><a class="btn btn-gold" href="' + BASE + d.quote + '">' + t('사진 올리고 확정 매입가 받기') + '</a><a class="btn btn-line" href="' + BASE + d.url + '">' + t('매입가·조건 자세히') + '</a><button type="button" class="btn btn-line" data-share>' + t('결과 공유') + '</button></div>';
     out.hidden = false;
-    var sb = out.querySelector('[data-share]'), link = location.origin + '/?calc=' + encodeURIComponent(cur.s + '|' + gs.value + '|' + d.year) + '#calc';
-    var text = d.model + ' ' + d.year + '년식, 폐차하면 약 ' + won(d.scrap) + (d.exportMax ? ' / 수출로 팔면 ' + won(d.exportMax) : '') + ' — 오토가이드에서 확인';
-    sb.onclick = function () { if (navigator.share) navigator.share({ title: '폐차 vs 수출 비교', text: text, url: link }).catch(function () {}); else if (navigator.clipboard) navigator.clipboard.writeText(text + ' ' + link).then(function () { sb.textContent = '링크 복사됨'; }); };
+    var sb = out.querySelector('[data-share]'), link = location.origin + BASE + '/?calc=' + encodeURIComponent(cur.s + '|' + gs.value + '|' + d.year) + '#calc';
+    var text = tf('{model} {year}년식, 폐차하면 약 {scrap}{exp} — 오토가이드에서 확인', { model: d.model, year: d.year, scrap: won(d.scrap), exp: d.exportMax ? tf(' / 수출로 팔면 {x}', { x: won(d.exportMax) }) : '' });
+    sb.onclick = function () { if (navigator.share) navigator.share({ title: t('폐차 vs 수출 비교'), text: text, url: link }).catch(function () {}); else if (navigator.clipboard) navigator.clipboard.writeText(text + ' ' + link).then(function () { sb.textContent = t('링크 복사됨'); }); };
     if (window.gtag) gtag('event', 'calc', { model: cur.s, year: d.year });
   }
   function run() {
-    if (!cur || !gs.value || !ys.value) { out.hidden = false; out.innerHTML = '<p class="calc-err">차종·세대·연식을 모두 골라 주세요.</p>'; return; }
-    fetch('/api/calc?m=' + encodeURIComponent(cur.s) + '&g=' + encodeURIComponent(gs.value) + '&y=' + ys.value).then(function (r) { return r.json(); }).then(function (d) { if (d.error) { out.hidden = false; out.innerHTML = '<p class="calc-err">' + d.error + '</p>'; } else show(d); });
+    if (!cur || !gs.value || !ys.value) { out.hidden = false; out.innerHTML = '<p class="calc-err">' + t('차종·세대·연식을 모두 골라 주세요.') + '</p>'; return; }
+    fetch(BASE + '/api/calc?m=' + encodeURIComponent(cur.s) + '&g=' + encodeURIComponent(gs.value) + '&y=' + ys.value).then(function (r) { return r.json(); }).then(function (d) { if (d.error) { out.hidden = false; out.innerHTML = '<p class="calc-err">' + d.error + '</p>'; } else show(d); });
   }
   f.addEventListener('submit', run);
   // 공유 링크로 들어온 경우 자동 계산

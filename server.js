@@ -121,20 +121,24 @@ async function route(req, res, url, p) {
   if (/^\/video\/ag\d\.(mp4|jpg)$/.test(p)) return serveFile(res, path.join(PUBLIC, p), 'public, max-age=604800');
   // 폐차 vs 수출 계산기
   if (p === '/api/calc-models') {
-    const list = d.catalog.map(m => ({ s: m.slug, n: m.name, b: m.maker, c: m.category, g: m.generations.map(g => [g.id, g.name, g.years]) }));
+    const L = s2 => (i18n.cur() === 'ko' ? s2 : i18n.tr(s2, i18n.cur()));
+    const list = d.catalog.map(m => ({ s: m.slug, n: L(m.name), b: L(m.maker), c: m.category, g: m.generations.map(g => [g.id, L(g.name), g.years]) }));
     return send(res, 200, JSON.stringify(list), 'application/json; charset=utf-8', { 'Cache-Control': 'public, max-age=600' });
   }
   if (p === '/api/calc') {
     const m = db.model(q.m || ''), g = m && db.genOf(m, q.g || ''), y = parseInt(q.y, 10);
-    if (!m || !g || !g.years.includes(y)) return send(res, 400, JSON.stringify({ error: '차종·세대·연식을 선택하세요.' }), 'application/json; charset=utf-8');
+    const lang = i18n.cur(), L = s2 => (lang === 'ko' ? s2 : i18n.tr(s2, lang));
+    const CLS = { '경차': ['Compact', 'Малолитражка', 'سيارة صغيرة'], '소형·중형 승용·소형 SUV': ['Small/mid car, small SUV', 'Малый/средний легковой, малый SUV', 'سيارة صغيرة/متوسطة، SUV صغيرة'], '대형 승용·중대형 SUV': ['Large car, mid/large SUV', 'Большой легковой, средний/большой SUV', 'سيارة كبيرة، SUV متوسطة/كبيرة'], '1톤 화물(포터·봉고급)': ['1-ton truck (Porter/Bongo class)', 'Грузовик 1 т (класс Porter/Bongo)', 'شاحنة 1 طن (فئة Porter/Bongo)'], '승합(스타렉스급)': ['Van (Starex class)', 'Минивэн (класс Starex)', 'فان (فئة Starex)'] };
+    const LC = c => (lang === 'ko' || !CLS[c] ? c : CLS[c][i18n.LANGS[lang].idx]);
+    if (!m || !g || !g.years.includes(y)) return send(res, 400, JSON.stringify({ error: lang === 'ko' ? '차종·세대·연식을 선택하세요.' : 'Please choose the model, generation and year.' }), 'application/json; charset=utf-8');
     const list = db.adsFor(m.id, g.id, y), real = list.filter(a => !a.sample);
     const top = real.length ? Math.max(...real.map(a => a.price)) : list.length ? Math.max(...list.map(a => a.price)) : 0;
     const SP = require('./lib/sampleprices'), w = SP.weight(m, g), unit = +d.settings.scrapUnit || 350, rate = +d.settings.scrapRate || 0.65;
     const man = v => Math.round(v / 10000);
     const web = require('./lib/scrapweb').get(SP.scrapClass(m, g));
-    const sc = web ? { scrap: web.rep, scrapLow: web.low, scrapHigh: web.high, scrapSrc: 'web', scrapClass: web.label, scrapSources: web.sources, scrapChecked: web.checked }
+    const sc = web ? { scrap: web.rep, scrapLow: web.low, scrapHigh: web.high, scrapSrc: 'web', scrapClass: LC(web.label), scrapSources: web.sources.map(x => ({ ...x, name: L(x.name) })), scrapChecked: web.checked }
       : { scrap: man(w * unit * rate), scrapLow: man(w * 330 * 0.5), scrapHigh: man(w * 400 * 0.85), scrapSrc: 'calc' };
-    return send(res, 200, JSON.stringify({ model: m.name, maker: m.maker, gen: g.name, year: y, exportMax: top, real: real.length, sample: !real.length && !!list.length,
+    return send(res, 200, JSON.stringify({ model: L(m.name), maker: L(m.maker), gen: L(g.name), year: y, exportMax: top, real: real.length, sample: !real.length && !!list.length,
       weight: w, ...sc,
       url: `/car/${m.slug}/${g.id}/${y}`, quote: `/quote/new?model=${encodeURIComponent(m.slug)}&gen=${encodeURIComponent(g.id)}&year=${y}` }), 'application/json; charset=utf-8', { 'Cache-Control': 'no-store' });
   }
@@ -211,7 +215,7 @@ async function route(req, res, url, p) {
   }
   if (p === '/info' || p === '/info/') { if (i18n.cur() !== 'ko') { res.writeHead(302, { Location: '/info' }); return res.end(); } return send(res, 200, V.infoListPage(user, q.tag || '')); }
   if (p.startsWith('/info/')) { const a = require('./lib/info').get(p.slice(6)); if (!a || i18n.cur() !== 'ko') return notFound(res, user); return send(res, 200, V.infoPage(a, user)); }
-  if (p === '/scam') { if (i18n.cur() !== 'ko') { res.writeHead(302, { Location: '/scam' }); return res.end(); } return send(res, 200, V.scamPage(user)); }
+  if (p === '/scam') { return send(res, 200, V.scamPage(user)); }
 
   // 가격확정 요청 (판매자)
   if (p === '/quote/new') {
@@ -257,7 +261,7 @@ async function route(req, res, url, p) {
     if (u.mustChange) return redirect(res, '/my/password');
     return redirect(res, q.next && q.next.startsWith('/') ? q.next : '/my');
   }
-  if (p === '/partner') { if (i18n.cur() !== 'ko') { res.writeHead(302, { Location: '/partner' }); return res.end(); } return send(res, 200, P.landing(V, user)); }
+  if (p === '/partner') { return send(res, 200, P.landing(V, user)); }
   if (p === '/find') {
     const mode = (req.method === 'POST' ? null : q.mode) === 'pw' ? 'pw' : 'id';
     if (req.method === 'GET') return send(res, 200, V.findPage({ mode }, user));
