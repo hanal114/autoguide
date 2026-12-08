@@ -927,3 +927,14 @@ body{line-height:1.6}
 @media(max-width:760px){.pb-car114{grid-template-columns:1fr;grid-template-areas:"tx" "go"}.pb-car114 .pb-car{position:absolute;right:16px;bottom:96px;font-size:3.4rem;opacity:.9}}
 .pb-car114 .pb-q{font-size:1.08rem}
 @media(max-width:760px){.pb-car114 .pb-car{top:10px;bottom:auto;right:14px;font-size:2.5rem}}
+/* 영업 파트너 모집 */
+.recruit{background:#E6F4EC;padding:44px 0;border-top:1px solid var(--line)}
+.recruit-card{display:flex;align-items:center;gap:20px;background:#fff;border:2px solid #12805C;border-radius:16px;padding:26px 26px;text-decoration:none;color:var(--ink)}
+.recruit-card:hover{background:#F6FBF8}
+.rc-tx{flex:1;display:flex;flex-direction:column;gap:8px}
+.rc-tx b{font-size:clamp(1.5rem,6vw,2rem);font-weight:800;letter-spacing:-.035em}
+.rc-tx>span{font-size:1.05rem;color:var(--ink2);line-height:1.55}
+.rc-pts{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.rc-pts em{font-style:normal;font-weight:700;font-size:.92rem;color:#0E6A4B;background:#E6F4EC;padding:6px 12px;border-radius:8px}
+.recruit-card>i{font-style:normal;font-weight:800;font-size:1.08rem;background:#12805C;color:#fff;padding:14px 20px;border-radius:10px;white-space:nowrap}
+@media(max-width:760px){.recruit-card{flex-direction:column;align-items:stretch;padding:22px 18px}.recruit-card>i{text-align:center}}
