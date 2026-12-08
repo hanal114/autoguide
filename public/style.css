@@ -939,3 +939,6 @@ body{line-height:1.6}
 .recruit-card>i{font-style:normal;font-weight:800;font-size:1.08rem;background:#12805C;color:#fff;padding:14px 20px;border-radius:10px;white-space:nowrap}
 @media(max-width:760px){.recruit-card{flex-direction:column;align-items:stretch;padding:22px 18px}.recruit-card>i{text-align:center}}
 .scrap-note{margin:-6px 0 16px;font-size:.88rem;color:var(--ink2);background:#EEF8F2;border-left:3px solid var(--green);padding:8px 12px;border-radius:0 8px 8px 0}
+.promo-go{margin-top:10px;font-size:1.08rem;height:auto;padding:15px 12px;white-space:normal;line-height:1.35}
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+#catalog{scroll-margin-top:72px}
