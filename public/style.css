@@ -652,3 +652,5 @@ html,body{overflow-x:hidden}
 .ins-legal p{margin:0 0 3px}.ins-legal a{color:inherit}
 .ins-legal-s{margin-top:14px;padding:0 4px}
 .ins-legal-f{margin-top:6px;padding:12px 14px;background:#f5f7fb;border-radius:10px}
+
+.calc-src{margin:10px 0 0;font-size:.76rem;color:#6b7690;line-height:1.5}.calc-src a{color:inherit}

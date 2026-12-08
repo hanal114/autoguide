@@ -128,11 +128,14 @@ async function route(req, res, url, p) {
     const m = db.model(q.m || ''), g = m && db.genOf(m, q.g || ''), y = parseInt(q.y, 10);
     if (!m || !g || !g.years.includes(y)) return send(res, 400, JSON.stringify({ error: '차종·세대·연식을 선택하세요.' }), 'application/json; charset=utf-8');
     const list = db.adsFor(m.id, g.id, y), real = list.filter(a => !a.sample);
-    const top = list.length ? Math.max(...list.map(a => a.price)) : 0;
-    const w = require('./lib/sampleprices').weight(m, g), unit = +d.settings.scrapUnit || 350, rate = +d.settings.scrapRate || 0.65;
+    const top = real.length ? Math.max(...real.map(a => a.price)) : list.length ? Math.max(...list.map(a => a.price)) : 0;
+    const SP = require('./lib/sampleprices'), w = SP.weight(m, g), unit = +d.settings.scrapUnit || 350, rate = +d.settings.scrapRate || 0.65;
     const man = v => Math.round(v / 10000);
+    const web = require('./lib/scrapweb').get(SP.scrapClass(m, g));
+    const sc = web ? { scrap: web.rep, scrapLow: web.low, scrapHigh: web.high, scrapSrc: 'web', scrapClass: web.label, scrapSources: web.sources, scrapChecked: web.checked }
+      : { scrap: man(w * unit * rate), scrapLow: man(w * 330 * 0.5), scrapHigh: man(w * 400 * 0.85), scrapSrc: 'calc' };
     return send(res, 200, JSON.stringify({ model: m.name, maker: m.maker, gen: g.name, year: y, exportMax: top, real: real.length, sample: !real.length && !!list.length,
-      weight: w, scrap: man(w * unit * rate), scrapLow: man(w * 330 * 0.5), scrapHigh: man(w * 400 * 0.85),
+      weight: w, ...sc,
       url: `/car/${m.slug}/${g.id}/${y}`, quote: `/quote/new?model=${encodeURIComponent(m.slug)}&gen=${encodeURIComponent(g.id)}&year=${y}` }), 'application/json; charset=utf-8', { 'Cache-Control': 'no-store' });
   }
   // 웹앱(PWA)
