@@ -945,3 +945,15 @@ body{line-height:1.6}
 .form-steps .num{display:inline-grid;vertical-align:-6px;margin:0 6px 0 2px;width:24px;height:24px;font-size:.8rem;font-weight:800}
 .fs-i{white-space:nowrap}
 .form-steps .num{vertical-align:middle;position:relative;top:-.08em;margin:0 5px 0 2px}.form-steps{line-height:1.9}
+/* 특허 번호 목록 */
+.pat-list{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:0 0 6px;font-weight:700;color:#fff;font-size:1rem;line-height:1.45}
+.pat-list dt{color:#C5CDD5;font-weight:600;white-space:nowrap}.pat-list dd{margin:0;font-variant-numeric:tabular-nums;letter-spacing:.01em}
+/* 차종 검색창: 두 줄까지 보이는 안내 문구 */
+.search-box{position:relative}
+.search-box input{min-height:60px}
+.search-ph{position:absolute;left:18px;right:16px;top:50%;transform:translateY(-50%);pointer-events:none;font-weight:600;color:var(--ink2);line-height:1.4;font-size:1rem}
+.search-box input:not(:placeholder-shown)+.search-ph{display:none}
+@media(max-width:480px){.search-box input{min-height:68px}.search-ph{left:12px;right:10px;font-size:.92rem}}
+[dir=rtl] .search-ph{left:16px;right:18px}
+.pat-list dd{white-space:nowrap}.pat-list dt{white-space:normal}.pat-list{font-size:.95rem}@media(max-width:380px){.pat-list{font-size:.88rem;gap:3px 8px}}
+.pat-list{grid-template-columns:1fr;gap:0;font-size:1rem}.pat-list dt{font-size:.82rem;font-weight:600;color:#9AA5B0;margin-top:6px}.pat-list dt:first-child{margin-top:0}.pat-list dt:empty{display:none}.pat-list dd{font-size:1.02rem;white-space:normal;word-break:keep-all}
