@@ -908,3 +908,15 @@ body{line-height:1.6}
 .search-box input::placeholder{color:var(--ink2);font-weight:600}
 @media(max-width:480px){.search-box input{font-size:.9rem;padding:14px 12px;letter-spacing:-.02em}}
 @media(max-width:375px){.search-box input{font-size:.84rem;padding:14px 10px}}
+/* 제휴 사이트 배너 (다음카): 상담 카드와 다른 광고 배너 모양 */
+.pbanner{position:relative;display:grid;grid-template-columns:1fr auto;grid-template-areas:"tx car" "go go";gap:14px 12px;margin-top:22px;padding:30px 24px 22px;border-radius:18px;text-decoration:none;color:#16202A;background:#FFD43B;background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.18) 0 14px,transparent 14px 28px);border:2px solid #16202A;box-shadow:6px 6px 0 #16202A;overflow:hidden;transition:transform .12s,box-shadow .12s}
+.pbanner:hover{transform:translate(-2px,-2px);box-shadow:8px 8px 0 #16202A}
+.pbanner:active{transform:translate(3px,3px);box-shadow:3px 3px 0 #16202A}
+.pb-tag{position:absolute;top:0;left:0;background:#16202A;color:#FFD43B;font-size:.78rem;font-weight:800;padding:5px 12px;border-radius:0 0 10px 0}
+.pb-tx{grid-area:tx;display:flex;flex-direction:column;gap:6px}
+.pb-q{font-size:1.15rem;font-weight:700;line-height:1.45}
+.pb-brand{font-size:clamp(2rem,9vw,2.8rem);font-weight:900;letter-spacing:-.05em;line-height:1.1}
+.pb-car{grid-area:car;align-self:center;font-size:clamp(3.2rem,15vw,5rem);line-height:1;transform:scaleX(-1)}
+.pb-go{grid-area:go;display:block;text-align:center;background:#16202A;color:#fff;font-weight:800;font-size:1.08rem;padding:14px;border-radius:12px}
+@media(min-width:761px){.pbanner{grid-template-columns:1fr auto auto;grid-template-areas:"tx car go";align-items:center;padding:30px 30px 26px}.pb-go{padding:14px 22px}}
+[dir=rtl] .pb-tag{left:auto;right:0;border-radius:0 0 0 10px}
