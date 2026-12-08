@@ -920,3 +920,10 @@ body{line-height:1.6}
 .pb-go{grid-area:go;display:block;text-align:center;background:#16202A;color:#fff;font-weight:800;font-size:1.08rem;padding:14px;border-radius:12px}
 @media(min-width:761px){.pbanner{grid-template-columns:1fr auto auto;grid-template-areas:"tx car go";align-items:center;padding:30px 30px 26px}.pb-go{padding:14px 22px}}
 [dir=rtl] .pb-tag{left:auto;right:0;border-radius:0 0 0 10px}
+.pb-car114{background-color:#7FD3F5;margin-top:18px}
+.pb-car114 .pb-tag{color:#7FD3F5}
+.pb-car114 .pb-car{transform:none}
+.pb-car114 .pb-brand{font-size:clamp(1.7rem,7.6vw,2.6rem)}
+@media(max-width:760px){.pb-car114{grid-template-columns:1fr;grid-template-areas:"tx" "go"}.pb-car114 .pb-car{position:absolute;right:16px;bottom:96px;font-size:3.4rem;opacity:.9}}
+.pb-car114 .pb-q{font-size:1.08rem}
+@media(max-width:760px){.pb-car114 .pb-car{top:10px;bottom:auto;right:14px;font-size:2.5rem}}
