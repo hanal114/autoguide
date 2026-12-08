@@ -374,3 +374,37 @@ document.querySelectorAll('[data-slider]').forEach(function (sl) {
   [].forEach.call(tr.querySelectorAll('video'), function (v) { v.addEventListener('play', function () { [].forEach.call(document.querySelectorAll('video'), function (o) { if (o !== v) o.pause(); }); }); });
   upd();
 });
+
+// 웹앱(PWA): 서비스워커 등록 + 홈 화면 설치 안내
+(function () {
+  if ('serviceWorker' in navigator && location.protocol === 'https:' || location.hostname === 'localhost') {
+    if (navigator.serviceWorker) window.addEventListener('load', function () { navigator.serviceWorker.register('/sw.js').catch(function () {}); });
+  }
+  var standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  if (standalone || /^\/(admin|quote)/.test(location.pathname)) return;
+  var KEY = 'agInstallHide', hideUntil = 0;
+  try { hideUntil = +localStorage.getItem(KEY) || 0; } catch (e) {}
+  if (Date.now() < hideUntil) return;
+  var ua = navigator.userAgent, ios = /iphone|ipad|ipod/i.test(ua) && !window.MSStream, iosSafari = ios && /safari/i.test(ua) && !/crios|fxios|kakaotalk|naver|instagram|fban|fbav/i.test(ua);
+  var deferred = null;
+  function chip() {
+    if (document.querySelector('.pwa-chip')) return;
+    var b = document.createElement('div'); b.className = 'pwa-chip'; b.setAttribute('role', 'region'); b.setAttribute('aria-label', '앱 설치');
+    b.innerHTML = '<img src="/img/icon-192.png" alt=""><div><b>오토가이드 앱 설치</b><small>홈 화면에서 바로 매입가 확인</small></div><button type="button" class="pwa-go">설치</button><button type="button" class="pwa-x" aria-label="닫기">×</button>';
+    document.body.appendChild(b);
+    b.querySelector('.pwa-x').onclick = function () { b.remove(); try { localStorage.setItem(KEY, Date.now() + 14 * 864e5); } catch (e) {} };
+    b.querySelector('.pwa-go').onclick = function () {
+      if (deferred) { deferred.prompt(); deferred.userChoice.then(function () { deferred = null; b.remove(); }); return; }
+      var m = document.createElement('div'); m.className = 'pwa-modal'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true');
+      m.innerHTML = '<div class="pwa-box"><h3>홈 화면에 추가하기</h3>' + (iosSafari
+        ? '<ol><li>화면 아래 <b>공유 버튼</b>(네모에 위쪽 화살표)을 누르세요</li><li><b>홈 화면에 추가</b>를 고르세요</li><li>오른쪽 위 <b>추가</b>를 누르면 끝!</li></ol>'
+        : '<ol><li>브라우저 메뉴(⋮ 또는 ≡)를 여세요</li><li><b>홈 화면에 추가</b> 또는 <b>앱 설치</b>를 고르세요</li></ol><p class="muted">카카오톡·네이버 앱 안에서 열었다면 <b>다른 브라우저로 열기</b>(Safari·Chrome) 후 설치하세요.</p>') +
+        '<button type="button" class="btn btn-gold btn-block">확인</button></div>';
+      document.body.appendChild(m); m.onclick = function (e) { if (e.target === m || e.target.tagName === 'BUTTON') m.remove(); };
+    };
+  }
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferred = e; chip(); });
+  window.addEventListener('appinstalled', function () { var c = document.querySelector('.pwa-chip'); if (c) c.remove(); });
+  if (ios) setTimeout(chip, 2500);
+  else setTimeout(function () { if (!deferred && /android/i.test(ua)) chip(); }, 4000);
+})();

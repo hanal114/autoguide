@@ -110,7 +110,7 @@ async function route(req, res, url, p) {
   }
 
   // 준비중 모드: 관리자 외에는 모든 화면을 막고 안내 팝업만 보여 줌
-  if (d.settings.maintenance && !isAdmin && !p.startsWith('/admin') && p !== '/healthz' && p !== '/favicon.ico' && !/^\/(style\.css|app\.js|img\/[\w.-]+)$/.test(p)) {
+  if (d.settings.maintenance && !isAdmin && !p.startsWith('/admin') && p !== '/healthz' && p !== '/favicon.ico' && !/^\/(style\.css|app\.js|img\/[\w.-]+|manifest\.webmanifest|sw\.js|offline|apple-touch-icon\.png)$/.test(p)) {
     if (p === '/robots.txt') return send(res, 200, 'User-agent: *\nDisallow: /\n', 'text/plain; charset=utf-8');
     return send(res, 503, V.maintenancePage(d.settings.phone || '1551-9335'), 'text/html; charset=utf-8', { 'Cache-Control': 'no-store', 'Retry-After': '86400', 'X-Robots-Tag': 'noindex' });
   }
@@ -119,6 +119,11 @@ async function route(req, res, url, p) {
   if (p.startsWith('/uploads/q/')) return serveFile(res, path.join(db.UPLOAD_DIR, 'q', path.basename(p)), 'private, max-age=86400');
   if (p.startsWith('/uploads/')) return serveFile(res, path.join(db.UPLOAD_DIR, path.basename(p)), 'public, max-age=86400');
   if (/^\/video\/ag\d\.(mp4|jpg)$/.test(p)) return serveFile(res, path.join(PUBLIC, p), 'public, max-age=604800');
+  // 웹앱(PWA)
+  if (p === '/manifest.webmanifest') return send(res, 200, JSON.stringify(V.manifest()), 'application/manifest+json; charset=utf-8', { 'Cache-Control': 'public, max-age=86400' });
+  if (p === '/sw.js') return send(res, 200, fs.readFileSync(path.join(PUBLIC, 'sw.js'), 'utf8').replace(/__VERSION__/g, V.VERSION), 'text/javascript; charset=utf-8', { 'Cache-Control': 'no-cache', 'Service-Worker-Allowed': '/' });
+  if (p === '/apple-touch-icon.png') return serveFile(res, path.join(PUBLIC, 'img/apple-touch-icon.png'), 'public, max-age=604800');
+  if (p === '/offline') return send(res, 200, V.offlinePage(), 'text/html; charset=utf-8', { 'Cache-Control': 'no-cache' });
   if (/^\/(style\.css|app\.js|img\/[\w.-]+)$/.test(p)) return serveFile(res, path.join(PUBLIC, p), 'public, max-age=604800');
   if (p === '/favicon.ico') return serveFile(res, path.join(PUBLIC, 'img/favicon.svg'), 'public, max-age=604800');
   if (p === '/healthz') return send(res, 200, 'ok', 'text/plain');
