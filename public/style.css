@@ -659,9 +659,9 @@ html,body{overflow-x:hidden}
 .wide-sec{padding:8px 0 4px}
 .wide-card{display:flex;align-items:center;gap:16px;border:1px solid;border-radius:14px;padding:22px 24px;text-decoration:none;color:inherit;transition:.15s}
 .wide-card:hover{box-shadow:var(--sh)}
-.wide-tx{flex:1;display:flex;flex-direction:column;gap:6px}.wide-tx b{font-size:1.15rem}.wide-tx>span{color:var(--muted);font-size:.9rem}
-.wide-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}.wide-tags em{font-style:normal;font-size:.76rem;font-weight:700;padding:3px 9px;border-radius:999px;background:rgba(255,255,255,.75)}
-.wide-card>i{font-style:normal;font-weight:800;white-space:nowrap;padding:10px 16px;border-radius:999px;color:#fff}
+.wide-tx{flex:1;display:flex;flex-direction:column;gap:6px}.wide-tx b{font-size:1.5rem;line-height:1.3}.wide-tx>span{color:var(--muted);font-size:1.08rem}
+.wide-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}.wide-tags em{font-style:normal;font-size:.88rem;font-weight:700;padding:3px 9px;border-radius:999px;background:rgba(255,255,255,.75)}
+.wide-card>i{font-style:normal;font-weight:800;font-size:1.08rem;white-space:nowrap;padding:12px 18px;border-radius:999px;color:#fff}
 .wide-scrap{background:#eef8f2;border-color:#c9ecd6}.wide-scrap .wide-tags em{color:#1f9d55}.wide-scrap>i{background:#1f9d55}
 .wide-partner{margin-top:10px;background:#e8f6f6;border-color:#c4e8e8}.wide-partner .wide-tags em{color:#0f8a8a}.wide-partner>i{background:#0f8a8a}
 @media(max-width:640px){.wide-card{flex-direction:column;align-items:stretch}.wide-card>i{text-align:center}}
@@ -670,4 +670,4 @@ html,body{overflow-x:hidden}
 .scrap-more{border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:6px 0 12px;background:#fafbfc}.scrap-more summary{cursor:pointer;font-weight:700;font-size:.92rem}.scrap-more[open] summary{margin-bottom:10px}
 .scrap-photo{margin:6px 0 12px}.scrap-photo b{display:block;margin-bottom:6px;font-size:.92rem}
 .scrap-docs{font-size:.8rem;color:var(--muted);background:#f6f7f9;border-radius:8px;padding:10px 12px;line-height:1.6}
-.wide-daumcar{margin-top:10px;background:#fff6e0;border-color:#f3dfa6}.wide-daumcar>i{background:#0f2150}.wide-tx .wide-brand{font-weight:900;font-size:1.05rem;color:#c48a12}
+.wide-daumcar{margin-top:10px;background:#fff6e0;border-color:#f3dfa6}.wide-daumcar>i{background:#0f2150}.wide-tx .wide-brand{font-weight:900;font-size:1.5rem;color:#c48a12}
