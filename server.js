@@ -189,6 +189,8 @@ async function route(req, res, url, p) {
     db.save();
     return send(res, 200, V.insDonePage(type, user));
   }
+  if (p === '/info' || p === '/info/') { if (i18n.cur() !== 'ko') { res.writeHead(302, { Location: '/info' }); return res.end(); } return send(res, 200, V.infoListPage(user, q.tag || '')); }
+  if (p.startsWith('/info/')) { const a = require('./lib/info').get(p.slice(6)); if (!a || i18n.cur() !== 'ko') return notFound(res, user); return send(res, 200, V.infoPage(a, user)); }
   if (p === '/scam') { if (i18n.cur() !== 'ko') { res.writeHead(302, { Location: '/scam' }); return res.end(); } return send(res, 200, V.scamPage(user)); }
 
   // 가격확정 요청 (판매자)
@@ -418,11 +420,13 @@ const notFound = (res, user) => send(res, 404, V.errorPage(404, '페이지를 �
 // ── 사이트맵 / RSS / llms.txt ──
 function sitemap() {
   const d = db.get(); const today = new Date().toISOString().slice(0, 10);
-  const urls = [['/', '1.0', 'daily'], ['/cars/domestic', '0.9', 'daily'], ['/cars/import', '0.9', 'daily'], ['/cars/commercial', '0.9', 'daily'], ['/cars/heavy', '0.9', 'daily'], ['/scam', '0.8', 'weekly']];
+  const urls = [['/', '1.0', 'daily'], ['/cars/domestic', '0.9', 'daily'], ['/cars/import', '0.9', 'daily'], ['/cars/commercial', '0.9', 'daily'], ['/cars/heavy', '0.9', 'daily'], ['/scam', '0.8', 'weekly'], ['/info', '0.8', 'daily']];
+  const infoUrls = require('./lib/info').all().map(a => [`/info/${a.slug}`, '0.7', 'monthly']);
   for (const m of d.catalog) urls.push([`/car/${m.slug}`, '0.8', 'daily']);
   const seen = new Set();
   for (const a of db.activeAds()) { const mo = db.model(a.modelId); const g = db.genOf(mo, a.genId); if (!mo || !g) continue; const u = `/car/${mo.slug}/${g.id}/${a.year}`; if (!seen.has(u)) { seen.add(u); urls.push([u, '0.7', 'daily']); } }
   const base = urls.slice();
+  urls.push(...infoUrls);
   for (const l of i18n.FOREIGN) for (const [u, pr, f] of base) urls.push([`/${l}${u === '/' ? '' : u}`, pr, f]);
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(([u, pr, f]) => `<url><loc>${V.esc(V.abs(u))}</loc><lastmod>${today}</lastmod><changefreq>${f}</changefreq><priority>${pr}</priority></url>`).join('\n')}\n</urlset>`;
 }

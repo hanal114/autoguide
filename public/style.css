@@ -627,3 +627,22 @@ html,body{overflow-x:hidden}
 .calc-err{margin:0;color:#c0262d;font-weight:700}
 .calc-note{margin:14px 0 0;font-size:.78rem;color:#aab6d3;line-height:1.5}
 @media(max-width:760px){.calc-box{padding:22px 18px}.calc-form{grid-template-columns:1fr 1fr}.calc-form label:first-child{grid-column:1/3}.calc-form .btn{grid-column:1/3}.cb{grid-template-columns:70px 1fr}.cb b{grid-column:2}.cb small{grid-column:2}.calc-acts .btn{flex:1 1 100%;text-align:center}}
+
+/* ── 중고차 수출 정보 ── */
+.info{padding:48px 0}
+.info-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}.info-head .more{font-weight:700;color:var(--blue,#2f6fed);white-space:nowrap;text-decoration:none}
+.info-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:16px}
+.info-card{display:flex;flex-direction:column;gap:6px;background:#fff;border:1px solid #e6eaf2;border-radius:16px;padding:18px;text-decoration:none;color:#14213d;box-shadow:var(--sh);transition:transform .15s}
+.info-card:hover{transform:translateY(-2px)}
+.info-card b{font-size:1.02rem;line-height:1.45}.info-card p{margin:0;color:#5b6477;font-size:.88rem;line-height:1.55;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.info-card small{margin-top:auto;color:#8a92a6}
+.info-tag{align-self:flex-start;display:inline-block;background:#eef2fb;color:#0f2150;font-size:.75rem;font-weight:800;padding:4px 10px;border-radius:999px}
+.info-tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.info-tags a{padding:7px 14px;border-radius:999px;border:1px solid #d5dbe6;text-decoration:none;color:#344;font-weight:600;font-size:.88rem}.info-tags a.on{background:#0f2150;color:#fff;border-color:#0f2150}
+.info-art{max-width:760px}.info-art h1{font-size:clamp(1.4rem,3.6vw,2rem);line-height:1.35;margin:8px 0}
+.info-crumb{margin:0;font-size:.85rem}.info-crumb a{color:#5b6477}.info-meta{color:#8a92a6;font-size:.88rem;margin:0 0 18px}
+.info-body{line-height:1.85;font-size:1.02rem}.info-body h2{font-size:1.25rem;margin:28px 0 8px}.info-body h3{font-size:1.08rem;margin:20px 0 6px}
+.info-body blockquote{margin:16px 0;padding:12px 16px;background:#f5f7fb;border-left:4px solid #d6af5c;border-radius:8px}
+.info-body ul,.info-body ol{padding-left:22px}
+.info-cta{margin:28px 0;padding:20px;border-radius:16px;background:linear-gradient(150deg,#0f2150,#16306e);color:#fff}.info-cta p{color:#d5ddef;margin:6px 0 12px}
+.info-more-t{font-size:1.15rem;margin-top:28px}
+@media(max-width:1000px){.info-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.info-grid{grid-template-columns:minmax(0,1fr)}.info{padding:36px 0}}
