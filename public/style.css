@@ -957,3 +957,8 @@ body{line-height:1.6}
 [dir=rtl] .search-ph{left:16px;right:18px}
 .pat-list dd{white-space:nowrap}.pat-list dt{white-space:normal}.pat-list{font-size:.95rem}@media(max-width:380px){.pat-list{font-size:.88rem;gap:3px 8px}}
 .pat-list{grid-template-columns:1fr;gap:0;font-size:1rem}.pat-list dt{font-size:.82rem;font-weight:600;color:#9AA5B0;margin-top:6px}.pat-list dt:first-child{margin-top:0}.pat-list dt:empty{display:none}.pat-list dd{font-size:1.02rem;white-space:normal;word-break:keep-all}
+/* 검색창 안내 문구: 입력칸과 같은 칸에 겹쳐 정가운데 */
+.search-box{display:grid}
+.search-box input,.search-box .search-ph{grid-area:1/1}
+.search-box .search-ph{position:static;transform:none;align-self:center;justify-self:stretch;text-align:center;padding:0 18px;left:auto;right:auto;top:auto}
+@media(max-width:480px){.search-box .search-ph{padding:0 12px}}
