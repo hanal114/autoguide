@@ -119,6 +119,22 @@ async function route(req, res, url, p) {
   if (p.startsWith('/uploads/q/')) return serveFile(res, path.join(db.UPLOAD_DIR, 'q', path.basename(p)), 'private, max-age=86400');
   if (p.startsWith('/uploads/')) return serveFile(res, path.join(db.UPLOAD_DIR, path.basename(p)), 'public, max-age=86400');
   if (/^\/video\/ag\d\.(mp4|jpg)$/.test(p)) return serveFile(res, path.join(PUBLIC, p), 'public, max-age=604800');
+  // 폐차 vs 수출 계산기
+  if (p === '/api/calc-models') {
+    const list = d.catalog.map(m => ({ s: m.slug, n: m.name, b: m.maker, c: m.category, g: m.generations.map(g => [g.id, g.name, g.years]) }));
+    return send(res, 200, JSON.stringify(list), 'application/json; charset=utf-8', { 'Cache-Control': 'public, max-age=600' });
+  }
+  if (p === '/api/calc') {
+    const m = db.model(q.m || ''), g = m && db.genOf(m, q.g || ''), y = parseInt(q.y, 10);
+    if (!m || !g || !g.years.includes(y)) return send(res, 400, JSON.stringify({ error: '차종·세대·연식을 선택하세요.' }), 'application/json; charset=utf-8');
+    const list = db.adsFor(m.id, g.id, y), real = list.filter(a => !a.sample);
+    const top = list.length ? Math.max(...list.map(a => a.price)) : 0;
+    const w = require('./lib/sampleprices').weight(m, g), unit = +d.settings.scrapUnit || 350, rate = +d.settings.scrapRate || 0.65;
+    const man = v => Math.round(v / 10000);
+    return send(res, 200, JSON.stringify({ model: m.name, maker: m.maker, gen: g.name, year: y, exportMax: top, real: real.length, sample: !real.length && !!list.length,
+      weight: w, scrap: man(w * unit * rate), scrapLow: man(w * 330 * 0.5), scrapHigh: man(w * 400 * 0.85),
+      url: `/car/${m.slug}/${g.id}/${y}`, quote: `/quote/new?model=${encodeURIComponent(m.slug)}&gen=${encodeURIComponent(g.id)}&year=${y}` }), 'application/json; charset=utf-8', { 'Cache-Control': 'no-store' });
+  }
   // 웹앱(PWA)
   if (p === '/manifest.webmanifest') return send(res, 200, JSON.stringify(V.manifest()), 'application/manifest+json; charset=utf-8', { 'Cache-Control': 'public, max-age=86400' });
   if (p === '/sw.js') return send(res, 200, fs.readFileSync(path.join(PUBLIC, 'sw.js'), 'utf8').replace(/__VERSION__/g, V.VERSION), 'text/javascript; charset=utf-8', { 'Cache-Control': 'no-cache', 'Service-Worker-Allowed': '/' });

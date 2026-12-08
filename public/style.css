@@ -602,3 +602,28 @@ html,body{overflow-x:hidden}
 .pwa-box{background:#fff;border-radius:18px;max-width:420px;width:100%;padding:22px}.pwa-box h3{margin:0 0 10px}.pwa-box ol{padding-left:20px;line-height:1.8;margin:0 0 12px}
 @keyframes pwaUp{from{transform:translateY(20px);opacity:0}to{transform:none;opacity:1}}
 @media print{.pwa-chip{display:none}}
+
+/* ── 폐차 vs 수출 계산기 ── */
+.calc{padding:36px 0 8px}
+.calc-box{background:linear-gradient(160deg,#0f2150,#16306e);color:#fff;border-radius:22px;padding:28px;box-shadow:0 14px 36px rgba(15,33,80,.25)}
+.calc-head h2{margin:10px 0 8px;font-size:clamp(1.35rem,3.6vw,1.9rem);line-height:1.3}.calc-head p{margin:0;color:#d5ddef;line-height:1.6}
+.pill-gold{background:#d6af5c;color:#14213d}
+.calc-form{display:grid;grid-template-columns:1.4fr 1.4fr 1fr auto;gap:10px;margin-top:18px;align-items:end}
+.calc-form label{display:grid;gap:5px;font-size:.85rem;font-weight:700;color:#d5ddef}
+.calc-form input,.calc-form select{width:100%;padding:12px;border-radius:12px;border:0;font:inherit;font-weight:500;background:#fff;color:#14213d}
+.calc-form select:disabled{opacity:.6}
+.calc-form .btn{height:46px;padding:0 22px}
+.calc-out{margin-top:18px;background:#fff;color:#14213d;border-radius:16px;padding:18px}
+.calc-car{margin:0 0 12px;font-weight:800}
+.calc-bars{display:grid;gap:12px}
+.cb{display:grid;grid-template-columns:86px 1fr auto;align-items:center;gap:4px 12px}
+.cb span{font-weight:700;font-size:.9rem}.cb b{font-size:1.15rem;white-space:nowrap}.cb small{grid-column:2/4;color:#6a7386;font-size:.8rem}
+.bar{height:14px;background:#eef1f6;border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;border-radius:99px}
+.cb-scrap .bar i{background:#9aa3b5}.cb-exp .bar i{background:linear-gradient(90deg,#d6af5c,#e9c879)}.cb-exp b{color:#b88a2e}
+.calc-gap{margin:14px 0 0;padding:12px 14px;background:#fff7e6;border-radius:12px;font-size:1.05rem}.calc-gap b{color:#c2410c}
+.calc-gap-s{background:#f2f4f8;font-size:.92rem}
+.calc-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.btn-line{background:#fff;border:1px solid #cdd4e1;color:#14213d}
+.calc-err{margin:0;color:#c0262d;font-weight:700}
+.calc-note{margin:14px 0 0;font-size:.78rem;color:#aab6d3;line-height:1.5}
+@media(max-width:760px){.calc-box{padding:22px 18px}.calc-form{grid-template-columns:1fr 1fr}.calc-form label:first-child{grid-column:1/3}.calc-form .btn{grid-column:1/3}.cb{grid-template-columns:70px 1fr}.cb b{grid-column:2}.cb small{grid-column:2}.calc-acts .btn{flex:1 1 100%;text-align:center}}
