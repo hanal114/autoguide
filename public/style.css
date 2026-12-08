@@ -944,3 +944,4 @@ body{line-height:1.6}
 #catalog{scroll-margin-top:72px}
 .form-steps .num{display:inline-grid;vertical-align:-6px;margin:0 6px 0 2px;width:24px;height:24px;font-size:.8rem;font-weight:800}
 .fs-i{white-space:nowrap}
+.form-steps .num{vertical-align:middle;position:relative;top:-.08em;margin:0 5px 0 2px}.form-steps{line-height:1.9}
