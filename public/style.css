@@ -646,3 +646,9 @@ html,body{overflow-x:hidden}
 .info-more-t{font-size:1.15rem;margin-top:28px}
 @media(max-width:1000px){.info-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.info-grid{grid-template-columns:minmax(0,1fr)}.info{padding:36px 0}}
+
+/* ── 보험 광고 고지 문구 ── */
+.ins-legal{color:#6a7386;font-size:.76rem;line-height:1.6}
+.ins-legal p{margin:0 0 3px}.ins-legal a{color:inherit}
+.ins-legal-s{margin-top:14px;padding:0 4px}
+.ins-legal-f{margin-top:6px;padding:12px 14px;background:#f5f7fb;border-radius:10px}
