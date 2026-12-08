@@ -122,6 +122,33 @@
     });
   }
 
+  // ── 폐차 상담: 지역 선택 · 사진 첨부 ──
+  const sSido = $('#scrapSido');
+  if (sSido) {
+    const REG = JSON.parse($('#scrapRegions').textContent), sSgg = $('#scrapSgg');
+    const fill = () => { const list = REG[sSido.value] || []; const keep = sSgg.dataset.v; sSgg.innerHTML = '<option value="">' + (list.length ? '선택' : '시·도를 먼저 고르세요') + '</option>' + list.map(g => '<option' + (g === keep ? ' selected' : '') + '>' + g + '</option>').join(''); sSgg.dataset.v = ''; };
+    sSido.addEventListener('change', fill); fill();
+    const sp = [], SMAX = 5, th = $('#scrapThumbs'), box = $('#scrapPhotoData');
+    const sdraw = () => {
+      th.innerHTML = sp.map((p, i) => '<div class="th"><img src="' + p + '" alt=""><button type="button" data-i="' + i + '" aria-label="삭제">✕</button></div>').join('');
+      box.innerHTML = ''; sp.forEach(p => { const h = document.createElement('input'); h.type = 'hidden'; h.name = 'photo'; h.value = p; box.appendChild(h); });
+    };
+    th.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { sp.splice(+b.dataset.i, 1); sdraw(); } });
+    const sshrink = f => new Promise(ok => {
+      const r = new FileReader();
+      r.onload = () => { const img = new Image(); img.onload = () => {
+        const k = Math.min(1, 1280 / Math.max(img.width, img.height));
+        const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); ok(c.toDataURL('image/jpeg', 0.8));
+      }; img.onerror = () => ok(null); img.src = r.result; };
+      r.readAsDataURL(f);
+    });
+    $('#scrapPhotos').addEventListener('change', async e => {
+      for (const f of [...e.target.files].slice(0, SMAX - sp.length)) { const d = await sshrink(f); if (d) sp.push(d); }
+      sdraw(); e.target.value = '';
+    });
+  }
+
   // ── 동의 전체 선택 ──
   const all = $('#agreeAll');
   if (all) {

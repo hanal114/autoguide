@@ -168,11 +168,28 @@ async function route(req, res, url, p) {
   if (p === '/inquiry') {
     if (req.method === 'GET') return send(res, 200, V.inquiryPage(V.INQ[q.type] ? q.type : 'etc', user));
     if (limited(ip)) return send(res, 429, V.inquiryPage('etc', user, { error: '잠시 후 다시 시도하세요.' }));
-    const b = await body(req, 20000); const type = V.INQ[b.type] ? b.type : 'etc';
+    const b = await body(req, 9 * 1024 * 1024); const type = V.INQ[b.type] ? b.type : 'etc';
     const who = V.INQ[type][2];
     if ((who === 'exporter' && (!user || user.type !== 'exporter')) || (who === 'member' && !user)) return redirect(res, '/inquiry?type=' + type);
     const v = { name: clean(b.name, 40), phone: clean(b.phone, 30), car: clean(b.car, 100), content: clean(b.content, 3000) };
     if (type === 'partner') { v.kind = ['제휴 제안', '팝업 광고', '배너 광고', '기타'].includes(b.kind) ? b.kind : '기타'; v.email = clean(b.email, 100); }
+    if (type === 'scrap') {
+      const SC = V.SCRAP, pick = (k, list) => list.includes(b[k]) ? b[k] : '';
+      const R = require('./lib/regions').byName(b.sido);
+      Object.assign(v, { year: /^(19|20)\d\d$|^1990년 이전$/.test(b.year || '') ? b.year : '', fuel: pick('fuel', SC.fuel), drive: pick('drive', SC.drive), alloy: pick('alloy', SC.alloy),
+        sido: R ? R.short : '', sgg: R && R.sgg.includes(b.sgg) ? b.sgg : '', carNo: clean(b.carNo, 20), km: clean(b.km, 12).replace(/[^0-9]/g, ''),
+        owner: pick('owner', SC.owner), lien: pick('lien', SC.lien), cond: [].concat(b.cond || []).filter(x => SC.cond.includes(x)), when: pick('when', SC.when) });
+      if (!v.name || !v.phone || !v.car || !v.year || !v.fuel || !v.drive || !v.alloy || !v.sgg || b.agree !== '1') return send(res, 200, V.inquiryPage(type, user, { error: '필수 항목(차량명·연식·연료·운행 여부·알루미늄휠·지역)을 모두 고르고 동의해 주세요.', values: v }));
+      v.photos = [];
+      const QD = path.join(db.UPLOAD_DIR, 'q'); fs.mkdirSync(QD, { recursive: true });
+      for (const dataUrl of [].concat(b.photo || []).slice(0, 5)) {
+        const mm = String(dataUrl).match(/^data:image\/(jpeg|png|webp);base64,(.+)$/); if (!mm) continue;
+        const buf = Buffer.from(mm[2], 'base64'); if (buf.length > 3 * 1024 * 1024) continue;
+        const name = 's' + db.id() + '.' + (mm[1] === 'jpeg' ? 'jpg' : mm[1]); fs.writeFileSync(path.join(QD, name), buf); v.photos.push('/uploads/q/' + name);
+      }
+      v.car = `${v.car} · ${v.year}`;
+      v.content = [`연료 ${v.fuel} · ${v.drive} · 알루미늄휠 ${v.alloy}`, `지역 ${v.sido} ${v.sgg}`, v.carNo && `차량번호 ${v.carNo}`, v.km && `주행 ${Number(v.km).toLocaleString()}km`, v.owner && `명의 ${v.owner}`, v.lien && `압류·저당 ${v.lien}`, v.cond.length && `상태 ${v.cond.join(', ')}`, v.when && `희망 시기 ${v.when}`, v.content].filter(Boolean).join('\n');
+    }
     if (!v.name || !v.phone || !v.car || b.agree !== '1') return send(res, 200, V.inquiryPage(type, user, { error: '모든 항목을 입력하고 동의해 주세요.', values: v }));
     d.inquiries = d.inquiries || [];
     d.inquiries.push({ id: db.id(), type, ...v, userId: user ? user.id : null, status: 'new', createdAt: Date.now() });
