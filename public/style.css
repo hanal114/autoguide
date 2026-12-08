@@ -670,4 +670,4 @@ html,body{overflow-x:hidden}
 .scrap-more{border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:6px 0 12px;background:#fafbfc}.scrap-more summary{cursor:pointer;font-weight:700;font-size:.92rem}.scrap-more[open] summary{margin-bottom:10px}
 .scrap-photo{margin:6px 0 12px}.scrap-photo b{display:block;margin-bottom:6px;font-size:.92rem}
 .scrap-docs{font-size:.8rem;color:var(--muted);background:#f6f7f9;border-radius:8px;padding:10px 12px;line-height:1.6}
-.wide-daumcar{margin-top:10px;background:#fff6e0;border-color:#f3dfa6}.wide-daumcar>i{background:#0f2150}.wide-brand{font-weight:900;font-size:1.05rem;color:#c48a12}
+.wide-daumcar{margin-top:10px;background:#fff6e0;border-color:#f3dfa6}.wide-daumcar>i{background:#0f2150}.wide-tx .wide-brand{font-weight:900;font-size:1.05rem;color:#c48a12}
