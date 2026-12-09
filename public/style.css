@@ -962,3 +962,4 @@ body{line-height:1.6}
 .search-box input,.search-box .search-ph{grid-area:1/1}
 .search-box .search-ph{position:static;transform:none;align-self:center;justify-self:stretch;text-align:center;padding:0 18px;left:auto;right:auto;top:auto}
 @media(max-width:480px){.search-box .search-ph{padding:0 12px}}
+.search-box input{margin-bottom:0}.search-box{margin-bottom:14px}
