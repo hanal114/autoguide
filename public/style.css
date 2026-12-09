@@ -979,3 +979,4 @@ body{line-height:1.6}
 [dir=rtl] .calc-head h2:before{left:auto;right:0}
 .calc-pat{margin:10px 0 0;display:inline-block;font-size:.88rem!important;font-weight:700;background:rgba(0,0,0,.16);padding:5px 10px;border-radius:6px;opacity:1!important}
 .calc-head h2{padding-left:1.5em}.calc-head h2:before{content:"🧮"}[dir=rtl] .calc-head h2{padding-left:0;padding-right:1.5em}[dir=rtl] .calc-pat{direction:ltr}
+.ins-item{min-width:0}.ins-item .ins-legal-s{margin-top:10px}
