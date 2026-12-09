@@ -109,8 +109,18 @@ async function route(req, res, url, p) {
     if (origin && new URL(origin).host !== req.headers.host) return send(res, 403, 'forbidden', 'text/plain');
   }
 
+  // 준비중 모드 — 관계자 비밀번호 입력
+  const staffPw = String(d.settings.staffPw || '3944');
+  if (p === '/staff-login' && req.method === 'POST') {
+    if (limited(ip)) return send(res, 429, V.maintenancePage(d.settings.phone || '1551-9335', '잠시 후 다시 시도하세요.'), 'text/html; charset=utf-8', { 'Cache-Control': 'no-store' });
+    const b = await body(req);
+    if (staffPw && clean(b.password, 100) === staffPw) { login(res, 'agstaff', 'staff:' + staffPw, 30); return redirect(res, '/'); }
+    return send(res, 200, V.maintenancePage(d.settings.phone || '1551-9335', '비밀번호가 맞지 않습니다.'), 'text/html; charset=utf-8', { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' });
+  }
+  const isStaff = !!staffPw && session(req, 'agstaff') === 'staff:' + staffPw;
+
   // 준비중 모드: 관리자 외에는 모든 화면을 막고 안내 팝업만 보여 줌
-  if (d.settings.maintenance && !isAdmin && !p.startsWith('/admin') && p !== '/healthz' && p !== '/favicon.ico' && !/^\/(style\.css|app\.js|img\/[\w.-]+|manifest\.webmanifest|sw\.js|offline|apple-touch-icon\.png)$/.test(p)) {
+  if (d.settings.maintenance && !isAdmin && !isStaff && !p.startsWith('/admin') && p !== '/healthz' && p !== '/favicon.ico' && !/^\/(style\.css|app\.js|img\/[\w.-]+|manifest\.webmanifest|sw\.js|offline|apple-touch-icon\.png)$/.test(p)) {
     if (p === '/robots.txt') return send(res, 200, 'User-agent: *\nDisallow: /\n', 'text/plain; charset=utf-8');
     return send(res, 503, V.maintenancePage(d.settings.phone || '1551-9335'), 'text/html; charset=utf-8', { 'Cache-Control': 'no-store', 'Retry-After': '86400', 'X-Robots-Tag': 'noindex' });
   }
