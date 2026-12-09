@@ -122,7 +122,9 @@ async function route(req, res, url, p) {
   // 준비중 모드: 관리자 외에는 모든 화면을 막고 안내 팝업만 보여 줌
   if (d.settings.maintenance && !isAdmin && !isStaff && !p.startsWith('/admin') && p !== '/healthz' && p !== '/favicon.ico' && !/^\/(style\.css|app\.js|img\/[\w.-]+|manifest\.webmanifest|sw\.js|offline|apple-touch-icon\.png)$/.test(p)) {
     if (p === '/robots.txt') return send(res, 200, 'User-agent: *\nDisallow: /\n', 'text/plain; charset=utf-8');
-    return send(res, 503, V.maintenancePage(d.settings.phone || '1551-9335'), 'text/html; charset=utf-8', { 'Cache-Control': 'no-store', 'Retry-After': '86400', 'X-Robots-Tag': 'noindex' });
+    // 카카오톡·SNS 미리보기 봇에는 200으로 응답해 링크 미리보기(이미지·제목)가 나오게 함
+    const bot = /kakaotalk-scrap|facebookexternalhit|Twitterbot|Slackbot|TelegramBot|Discordbot|LinkedInBot|WhatsApp|line-poker|Yeti|Daum/i.test(req.headers['user-agent'] || '');
+    return send(res, bot ? 200 : 503, V.maintenancePage(d.settings.phone || '1551-9335'), 'text/html; charset=utf-8', { 'Cache-Control': 'no-store', 'Retry-After': '86400', 'X-Robots-Tag': 'noindex' });
   }
 
   // 정적 파일
