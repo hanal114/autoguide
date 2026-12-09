@@ -963,3 +963,9 @@ body{line-height:1.6}
 .search-box .search-ph{position:static;transform:none;align-self:center;justify-self:stretch;text-align:center;padding:0 18px;left:auto;right:auto;top:auto}
 @media(max-width:480px){.search-box .search-ph{padding:0 12px}}
 .search-box input{margin-bottom:0}.search-box{margin-bottom:14px}
+/* 제휴 배너 색: 다음카 = 계산기 주황, CAR114 = 티파니 블루, 사선 무늬 없음 */
+.pbanner{background-image:none}
+.pbanner:not(.pb-car114){background-color:var(--pri);color:#fff}
+.pbanner:not(.pb-car114) .pb-tag{color:#FFB48F}
+.pb-car114{background-color:#81D8D0}
+.pb-car114 .pb-tag{color:#81D8D0}
