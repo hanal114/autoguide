@@ -983,3 +983,20 @@ body{line-height:1.6}
 .ins-item{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .ins-item .ins-card{border:0;border-radius:0;box-shadow:none}
 .ins-item .ins-legal-s{margin:0 16px;padding:12px 0 14px;border-top:1px solid var(--line)}
+/* 홈: 바이어 매입가 카드(어두운 영역 밖 별도 카드) + 펼침 목록 */
+.hero-solo{grid-template-columns:minmax(0,1fr)!important}
+.promo-sec{background:var(--bg2);padding:24px 0 8px}
+.promo-sec .promo{background:#fff;border:1px solid var(--line);border-radius:14px;padding:26px 24px;max-width:720px;margin:0 auto;box-shadow:0 8px 24px rgba(22,32,42,.08)}
+.promo-sec .promo-t b{color:var(--pri)}
+.cat-fold{display:none}.cat-fold.open{display:block;animation:foldIn .35s ease-out}
+@keyframes foldIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+.promo-go{position:relative;overflow:hidden;isolation:isolate;animation:goPulse 1.8s ease-in-out infinite}
+.promo-go::after{content:"";position:absolute;top:0;left:-60%;width:45%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-20deg);animation:goShine 2.4s ease-in-out infinite;z-index:-1;pointer-events:none}
+@keyframes goShine{0%{left:-60%}55%,100%{left:130%}}
+@keyframes goPulse{0%,100%{box-shadow:0 0 0 0 rgba(226,84,27,.55);transform:scale(1)}50%{box-shadow:0 0 0 10px rgba(226,84,27,0);transform:scale(1.025)}}
+.promo-go[aria-expanded=true]{animation:none}.promo-go[aria-expanded=true]::after{animation:none;display:none}
+@media(prefers-reduced-motion:reduce){.promo-go,.promo-go::after{animation:none}.cat-fold.open{animation:none}}
+/* 제휴 배너: '제휴 사이트' 꼬리표와 본문 사이 간격 */
+.pbanner{padding-top:62px}
+@media(min-width:761px){.pbanner{padding-top:62px}}
+.premium .hero:has(.hero-solo){padding-bottom:0}.hero-solo .hero-l{padding-bottom:0}

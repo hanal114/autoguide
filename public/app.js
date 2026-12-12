@@ -18,6 +18,20 @@
     }
   } catch (_) {}
 
+  // ── 홈: 매입가 목록은 버튼을 눌러야 펼쳐짐 ──
+  const fold = $('#catFold');
+  if (fold) {
+    const go = $('.promo-go');
+    const open = scroll => {
+      fold.classList.add('open');
+      if (go) go.setAttribute('aria-expanded', 'true');
+      if (scroll) fold.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+    };
+    if (go) go.addEventListener('click', e => { e.preventDefault(); open(true); });
+    if (location.hash === '#catalog') open(true);
+    window.addEventListener('hashchange', () => { if (location.hash === '#catalog') open(true); });
+  }
+
   // ── 차종 탭 / 검색 ──
   $$('.catalog').forEach(cat => {
     const tabs = $$('.tab', cat), panes = $$('.pane', cat);
