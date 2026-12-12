@@ -1000,3 +1000,12 @@ body{line-height:1.6}
 .pbanner{padding-top:62px}
 @media(min-width:761px){.pbanner{padding-top:62px}}
 .premium .hero:has(.hero-solo){padding-bottom:0}.hero-solo .hero-l{padding-bottom:0}
+/* 년식 페이지: 업체별 시세 카드를 가로로 나란히 (옆으로 넘겨 비교) */
+.ad-row{display:flex;gap:12px;align-items:stretch}
+.ad-row>.ad-card{flex:1 1 auto;min-width:0;margin-bottom:0}
+.ad-row.multi{overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;padding:2px 2px 12px;margin:0 -2px 12px;scroll-padding:2px}
+.ad-row.multi>.ad-card{flex:0 0 min(84%,360px);scroll-snap-align:start;display:flex;flex-direction:column}
+.ad-row.multi>.ad-card .ad-refnote,.ad-row.multi>.ad-card .ad-contact{margin-top:auto}
+.ad-row:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+.ad-swipe{margin:4px 0 8px;font-size:.95rem;font-weight:700;color:var(--ink2)}.ad-swipe span{color:var(--pri)}
+@media(min-width:1000px){.ad-row.multi>.ad-card{flex-basis:calc((100% - 24px)/3)}}
