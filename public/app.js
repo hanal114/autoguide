@@ -84,7 +84,7 @@
       box.querySelector('.xq-stay').focus();
     };
     // 휴대폰 브라우저(크롬·카톡 등)는 사용자가 화면을 누르기 전에 만든 기록을 '뒤로가기'에서 건너뜀.
-    // 그래서 화면을 처음 누르는 순간(버튼 클릭 포함) 보호용 기록을 만든다.
+    // 그래서 화면을 처음 누르고 뗀 순간(터치·클릭이 '사용자 동작'으로 인정되는 때) 보호용 기록을 만든다.
     let armed = !!(history.state && history.state.agGuard), wasGuard = armed;
     const arm = () => {
       if (armed || leaving) return;
@@ -94,7 +94,7 @@
       if (!(history.state && history.state.agBase)) history.replaceState({ agBase: 1 }, '');
       history.pushState({ agGuard: 1 }, '');
     };
-    ['pointerdown', 'touchstart', 'click', 'keydown'].forEach(ev => document.addEventListener(ev, arm, { capture: true, passive: true }));
+    ['click', 'touchend', 'pointerup', 'keydown'].forEach(ev => document.addEventListener(ev, arm, { capture: true, passive: true }));
     window.addEventListener('popstate', e => {
       if (leaving) return;
       // 뒤로가기로 맨 처음 기록에 닿으면: 확인창을 띄우고 보호 기록을 다시 만든다.
