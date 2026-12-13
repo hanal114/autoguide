@@ -1067,3 +1067,6 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   body.home .premium .patent{padding:8px 10px!important;gap:8px!important}
   body.home .premium .patent svg{width:18px;height:18px;flex-basis:18px}
 }
+/* '수출 오더가격 바로 보기' 버튼: 크기 변화·바깥 번짐 없이 위 버튼과 같은 폭 유지 (반짝임만) */
+@keyframes goPulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.12)}}
+.promo-go{transform:none!important;box-shadow:none!important}
