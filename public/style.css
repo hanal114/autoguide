@@ -1070,3 +1070,39 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 /* '수출 오더가격 바로 보기' 버튼: 크기 변화·바깥 번짐 없이 위 버튼과 같은 폭 유지 (반짝임만) */
 @keyframes goPulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.12)}}
 .promo-go{transform:none!important;box-shadow:none!important}
+/* 휴대폰: 이용방법·영업파트너·제휴 문의·벤처기업·자주 묻는 질문도 첫 화면과 같은 크기로 */
+@media(max-width:760px){
+  body.home .howto,body.home .recruit,body.home .venture,body.home .faq{padding:28px 0!important}
+  body.home .howto .sec-title,body.home .recruit .sec-title,body.home .faq .sec-title,body.home .venture h2{font-size:clamp(1.3rem,6.4vw,1.7rem)!important;margin:0 0 4px!important;line-height:1.25!important}
+  body.home .howto .sec-sub{font-size:.86rem!important;margin:0 0 12px!important}
+  body.home .how-grid{gap:12px!important}
+  body.home .how-head{padding:12px 14px!important}
+  body.home .how-head small{font-size:.74rem!important}
+  body.home .how-head b{font-size:1.2rem!important;line-height:1.3!important}
+  body.home .how-head span{font-size:.8rem!important}
+  body.home .how-steps{padding:12px 14px 4px!important;margin:0!important}
+  body.home .how-steps li{gap:10px!important;margin:0 0 10px!important}
+  body.home .how-steps em{width:24px!important;height:24px!important;flex:0 0 24px!important;font-size:.8rem!important}
+  body.home .how-steps b{font-size:.95rem!important;line-height:1.3!important}
+  body.home .how-steps p{font-size:.8rem!important;line-height:1.4!important;margin:1px 0 0!important}
+  body.home .how-warn{font-size:.82rem!important;padding:8px 10px!important;margin:4px 14px 10px!important}
+  body.home .how-card .btn{min-height:44px!important;font-size:1rem!important;margin:0 14px 14px!important;width:calc(100% - 28px)!important}
+  body.home .recruit-card,body.home .recruit .wide-card{padding:16px!important}
+  body.home .recruit-card b,body.home .recruit .wide-card b{font-size:1.2rem!important}
+  body.home .recruit-card p,body.home .recruit .wide-card .wide-tx>span:not(.wide-tags):not(.wide-kick){font-size:.86rem!important;line-height:1.45!important}
+  body.home .recruit em{font-size:.78rem!important}
+  body.home .recruit .btn,body.home .recruit i{min-height:44px!important;font-size:1rem!important}
+  body.home .venture p{font-size:.86rem!important;line-height:1.5!important}
+  body.home .venture .v-seal svg{width:28px;height:28px}
+  body.home .faq summary{font-size:.92rem!important;padding:12px 28px 12px 0!important;position:relative}
+  body.home .faq details p{font-size:.86rem!important}
+}
+@media(max-width:760px){body.home .recruit-card .rc-tx>span{font-size:.86rem!important;line-height:1.45!important}}
+@media(max-width:760px){
+  body.home .faq summary:after{position:absolute;right:4px;top:50%;transform:translateY(-50%);margin:0}
+  [dir=rtl] body.home .faq summary:after{right:auto;left:4px}
+  [dir=rtl] body.home .faq summary{padding:12px 0 12px 28px!important}
+  body.home .v-row{gap:12px}
+  body.home .v-row .v-no{font-size:.76rem!important;overflow:hidden}
+}
+.venture-in>.v-text{min-width:0}.v-row{max-width:100%}
