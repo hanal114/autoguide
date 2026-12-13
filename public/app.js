@@ -18,22 +18,56 @@
     }
   } catch (_) {}
 
-  // ── 제휴 배너 브랜드명: 넘치면 한 줄에 맞을 때까지 글자 줄이기 ──
-  const fitBrands = () => document.querySelectorAll('.pb-brand').forEach(el => {
-    el.style.fontSize = '';
-    let fs = parseFloat(getComputedStyle(el).fontSize), n = 0;
-    while (el.scrollWidth > el.clientWidth + 1 && fs > 12 && n++ < 40) { fs -= 1; el.style.setProperty('font-size', fs + 'px', 'important'); }
-  });
-  fitBrands();
-  window.addEventListener('resize', fitBrands);
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitBrands);
+  // ── 한 줄 맞춤: 제목·버튼·짧은 문장이 좁은 화면(카톡 인앱 브라우저·큰 글꼴 설정)에서 두 줄로 꺾이면
+  //    글자를 조금씩 줄여 한 줄에 맞춤. 원래 크기의 60%까지 줄여도 안 맞으면 원래대로 둠.
+  const FIT_SEL = ['h1', 'h2', 'h3', '.sec-sub', '.promo-t', '.promo-s', '.btn', '.tab', '.pb-q', '.pb-brand', '.pb-go', '.ins-go',
+    '.hero-kicker', '.hero-title', '.calc-head p', '.how-warn', 'summary', '.wide-card b', '.wide-card p', '.ins-card b', '.ins-card summary span',
+    '.inq-card b', '.inq-card span', '.scam-list b', '.scam-list span', '.how li p', '.how li b', '.form-steps', '.ad-swipe', '.recruit b', '.recruit p',
+    '.venture-badge', '.soc', '.pat-list dd', '.pat-list .warn', '.qbox b', '.qbox p', '.step b', '.ad-cond p', '.search-ph', '.info-card b', '.foot-links a'].join(',');
+  const overflows = el => {
+    if (el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).display !== 'inline') return true;
+    let p = el.parentElement;
+    for (let i = 0; p && i < 4; i++, p = p.parentElement) if (p.scrollWidth > p.clientWidth + 1) return true;
+    // 글자 자체가 칸(안쪽 여백 제외) 밖으로 나가는지
+    const rg = document.createRange(); rg.selectNodeContents(el); const tr = rg.getBoundingClientRect();
+    let blk = el; while (blk.parentElement && getComputedStyle(blk).display === 'inline') blk = blk.parentElement;
+    const cs = getComputedStyle(blk), br = blk.getBoundingClientRect();
+    const L = br.left + parseFloat(cs.borderLeftWidth) + parseFloat(cs.paddingLeft), R = br.right - parseFloat(cs.borderRightWidth) - parseFloat(cs.paddingRight);
+    return tr.right > R + 1 || tr.left < L - 1 || tr.right > document.documentElement.clientWidth || tr.left < 0;
+  };
+  const fitOne = el => {
+    if (el.dataset.fit === 'no' || !el.offsetParent) return;
+    const t = (el.textContent || '').trim();
+    if (!t || t.length > 60 || el.querySelector('div,p,ul,ol,table,input,select,textarea,img,video')) return;
+    el.style.removeProperty('font-size'); el.style.removeProperty('white-space');
+    const before = el.getBoundingClientRect().height, lh = parseFloat(getComputedStyle(el).lineHeight) || parseFloat(getComputedStyle(el).fontSize) * 1.4;
+    const brs = el.querySelectorAll('br').length;
+    if (before <= lh * (brs + 1) * 1.25) return; // 이미 한 줄(또는 의도한 줄 수)
+    const base = parseFloat(getComputedStyle(el).fontSize);
+    el.style.setProperty('white-space', 'nowrap', 'important');
+    if (!overflows(el)) return;
+    let lo = base * 0.6, hi = base, ok = 0;
+    for (let i = 0; i < 9; i++) {
+      const mid = (lo + hi) / 2;
+      el.style.setProperty('font-size', mid + 'px', 'important');
+      if (overflows(el)) hi = mid; else { ok = mid; lo = mid; }
+    }
+    if (ok) el.style.setProperty('font-size', Math.floor(ok * 10) / 10 + 'px', 'important');
+    else { el.style.removeProperty('font-size'); el.style.removeProperty('white-space'); }
+  };
+  const fitAll = () => document.querySelectorAll(FIT_SEL).forEach(fitOne);
+  window.AG_fit = fitAll;
+  fitAll();
+  let fitT; window.addEventListener('resize', () => { clearTimeout(fitT); fitT = setTimeout(fitAll, 150); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitAll);
+  document.addEventListener('toggle', () => setTimeout(fitAll, 30), true);
 
   // ── 홈: 매입가 목록은 버튼을 눌러야 펼쳐짐 ──
   const fold = $('#catFold');
   if (fold) {
     const go = $('.promo-go');
     const open = scroll => {
-      fold.classList.add('open');
+      fold.classList.add('open'); setTimeout(fitAll, 30);
       if (go) go.setAttribute('aria-expanded', 'true');
       if (scroll) fold.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
     };
