@@ -1031,3 +1031,9 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .v-text .v-cert img{width:140px!important;max-width:140px!important;margin:0;border:3px solid #fff;outline:1px solid #C9B98F;border-radius:4px;box-shadow:0 8px 20px rgba(22,32,42,.18)}
 @media(max-width:760px){.v-text .v-cert img{width:120px!important;max-width:120px!important}}
 @media(prefers-reduced-motion:reduce){.v-text .v-cert a{transition:none}}
+/* 확인서 오른쪽에 발급번호·유효기간 */
+.v-row{display:flex;align-items:center;gap:18px;margin-top:22px}
+.v-row .v-cert{margin:6px 0 14px 8px!important;flex:0 0 auto}
+.v-row .v-no{margin:0;flex:1;min-width:0;line-height:1.6}
+.v-text .v-cert img{border:0!important;outline:1px solid #C9B98F;outline-offset:0}
+.v-row .v-no span{display:block}

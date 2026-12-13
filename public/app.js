@@ -23,7 +23,7 @@
   const FIT_SEL = ['h1', 'h2', 'h3', '.sec-sub', '.promo-t', '.promo-s', '.btn', '.tab', '.pb-q', '.pb-brand', '.pb-go', '.ins-go',
     '.hero-kicker', '.hero-title', '.calc-head p', '.how-warn', 'summary', '.wide-card b', '.wide-card p', '.ins-card b', '.ins-card summary span',
     '.inq-card b', '.inq-card span', '.scam-list b', '.scam-list span', '.how li p', '.how li b', '.form-steps', '.ad-swipe', '.recruit b', '.recruit p',
-    '.venture-badge', '.soc', '.pat-list dd', '.pat-list .warn', '.qbox b', '.qbox p', '.step b', '.ad-cond p', '.search-ph', '.info-card b', '.foot-links a'].join(',');
+    '.venture-badge', '.soc', '.pat-list dd', '.pat-list .warn', '.qbox b', '.qbox p', '.step b', '.ad-cond p', '.search-ph', '.info-card b', '.foot-links a', '.v-no span'].join(',');
   const overflows = el => {
     if (el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).display !== 'inline') return true;
     let p = el.parentElement;
