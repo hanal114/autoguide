@@ -1014,3 +1014,8 @@ body{line-height:1.6}
 .pbanner .pb-car{position:absolute!important;top:12px!important;right:16px!important;bottom:auto!important;left:auto!important;font-size:clamp(2.2rem,10vw,3.2rem)!important;transform:none!important;opacity:1;line-height:1}
 .pbanner .pb-brand{white-space:nowrap;font-size:clamp(1.7rem,9vw,3rem)!important;letter-spacing:-.02em}
 .pbanner .pb-tx{min-width:0}
+/* 브랜드명: 배너 폭에 맞춰 글자 크기 자동 조절 (카톡 인앱 브라우저 포함) */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.pbanner .pb-tx{container-type:inline-size;width:100%}
+.pbanner .pb-brand{display:block;font-size:min(3rem,13cqi)!important;max-width:100%}
+.pb-car114 .pb-brand{font-size:min(3rem,9.6cqi)!important}

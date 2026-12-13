@@ -18,6 +18,16 @@
     }
   } catch (_) {}
 
+  // ── 제휴 배너 브랜드명: 넘치면 한 줄에 맞을 때까지 글자 줄이기 ──
+  const fitBrands = () => document.querySelectorAll('.pb-brand').forEach(el => {
+    el.style.fontSize = '';
+    let fs = parseFloat(getComputedStyle(el).fontSize), n = 0;
+    while (el.scrollWidth > el.clientWidth + 1 && fs > 12 && n++ < 40) { fs -= 1; el.style.setProperty('font-size', fs + 'px', 'important'); }
+  });
+  fitBrands();
+  window.addEventListener('resize', fitBrands);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitBrands);
+
   // ── 홈: 매입가 목록은 버튼을 눌러야 펼쳐짐 ──
   const fold = $('#catFold');
   if (fold) {
