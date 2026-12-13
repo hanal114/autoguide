@@ -1019,3 +1019,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .pbanner .pb-tx{container-type:inline-size;width:100%}
 .pbanner .pb-brand{display:block;font-size:min(3rem,13cqi)!important;max-width:100%}
 .pb-car114 .pb-brand{font-size:min(3rem,9.6cqi)!important}
+/* 벤처기업확인서 이미지 작게 (누르면 원본) */
+.v-cert{text-align:center}
+.v-cert img{width:100%;max-width:220px;height:auto;margin:0 auto;display:block;border-radius:6px;box-shadow:0 4px 14px rgba(22,32,42,.12)}
+@media(max-width:760px){.v-cert img{max-width:180px}}
