@@ -62,6 +62,37 @@
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitAll);
   document.addEventListener('toggle', () => setTimeout(fitAll, 30), true);
 
+  // ── 홈 첫 화면: 뒤로가기로는 닫히지 않고 '닫기'를 눌러야 닫힘 ──
+  if (document.body.classList.contains('home') && history.pushState) {
+    let leaving = false, box = null;
+    const exitNow = () => {
+      leaving = true;
+      if (/KAKAOTALK/i.test(navigator.userAgent)) { location.href = 'kakaotalk://inappbrowser/close'; return; }
+      try { window.close(); } catch (e) {}
+      setTimeout(() => history.go(-2), 60);
+    };
+    const ask = () => {
+      if (box) { box.hidden = false; box.querySelector('.xq-stay').focus(); return; }
+      box = document.createElement('div');
+      box.className = 'xq'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-labelledby', 'xqT');
+      box.innerHTML = `<div class="xq-card"><b id="xqT">${t('오토가이드를 닫을까요?')}</b><p>${t('닫기 버튼을 눌러야 화면이 닫힙니다.')}</p><div class="xq-btns"><button type="button" class="btn btn-gold xq-stay">${t('계속 보기')}</button><button type="button" class="btn btn-dark xq-close">${t('닫기')}</button></div></div>`;
+      document.body.appendChild(box);
+      box.querySelector('.xq-stay').onclick = () => { box.hidden = true; };
+      box.querySelector('.xq-close').onclick = exitNow;
+      box.addEventListener('click', e => { if (e.target === box) box.hidden = true; });
+      box.addEventListener('keydown', e => { if (e.key === 'Escape') box.hidden = true; });
+      box.querySelector('.xq-stay').focus();
+    };
+    if (!(history.state && history.state.agGuard)) {
+      history.replaceState({ agBase: 1 }, '');
+      history.pushState({ agGuard: 1 }, '');
+    }
+    window.addEventListener('popstate', e => {
+      if (leaving) return;
+      if (e.state && e.state.agBase) { history.pushState({ agGuard: 1 }, ''); ask(); }
+    });
+  }
+
   // ── 홈: 매입가 목록은 버튼을 눌러야 펼쳐짐 ──
   const fold = $('#catFold');
   if (fold) {
