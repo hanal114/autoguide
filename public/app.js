@@ -83,14 +83,28 @@
       box.addEventListener('keydown', e => { if (e.key === 'Escape') box.hidden = true; });
       box.querySelector('.xq-stay').focus();
     };
-    if (!(history.state && history.state.agGuard)) {
-      history.replaceState({ agBase: 1 }, '');
+    // 휴대폰 브라우저(크롬·카톡 등)는 사용자가 화면을 누르기 전에 만든 기록을 '뒤로가기'에서 건너뜀.
+    // 그래서 화면을 처음 누르는 순간(버튼 클릭 포함) 보호용 기록을 만든다.
+    let armed = !!(history.state && history.state.agGuard), wasGuard = armed;
+    const arm = () => {
+      if (armed || leaving) return;
+      armed = true;
+      wasGuard = true;
+      if (history.state && history.state.agGuard) { history.pushState({ agGuard: 1 }, ''); return; }
+      if (!(history.state && history.state.agBase)) history.replaceState({ agBase: 1 }, '');
       history.pushState({ agGuard: 1 }, '');
-    }
+    };
+    ['pointerdown', 'touchstart', 'click', 'keydown'].forEach(ev => document.addEventListener(ev, arm, { capture: true, passive: true }));
     window.addEventListener('popstate', e => {
       if (leaving) return;
-      if (e.state && e.state.agBase) { history.pushState({ agGuard: 1 }, ''); ask(); }
+      // 뒤로가기로 맨 처음 기록에 닿으면: 확인창을 띄우고 보호 기록을 다시 만든다.
+      // (뒤로가기는 '사용자 터치'로 치지 않는 브라우저가 있어, 다음 터치 때 한 번 더 만든다)
+      if (e.state && e.state.agBase) { history.pushState({ agGuard: 1 }, ''); armed = false; ask(); return; }
+      // 보호 기록이 두 겹일 때: 위 기록에서 아래 기록으로 내려와도 확인창을 띄움
+      if (e.state && e.state.agGuard && !location.hash && wasGuard) ask();
+      wasGuard = !!(e.state && e.state.agGuard);
     });
+    window.addEventListener('hashchange', () => { wasGuard = !!(history.state && history.state.agGuard); });
   }
 
   // ── 홈: 매입가 목록은 버튼을 눌러야 펼쳐짐 ──
