@@ -65,11 +65,26 @@
   // ── 홈 첫 화면: 뒤로가기로는 닫히지 않고 '닫기'를 눌러야 닫힘 ──
   if (document.body.classList.contains('home') && history.pushState) {
     let leaving = false, box = null;
+    // '닫기': 카톡이면 카톡 창 닫기 → 아니면 창 닫기 시도 → 이전 사이트로 이동.
+    // 그래도 남아 있으면(이 사이트가 첫 페이지라 돌아갈 곳이 없을 때) 보호를 풀고 안내.
     const exitNow = () => {
       leaving = true;
-      if (/KAKAOTALK/i.test(navigator.userAgent)) { location.href = 'kakaotalk://inappbrowser/close'; return; }
+      const ua = navigator.userAgent;
+      if (/KAKAOTALK/i.test(ua)) { location.href = /iPhone|iPad|iPod/i.test(ua) ? 'kakaoweb://closeBrowser' : 'kakaotalk://inappbrowser/close'; }
       try { window.close(); } catch (e) {}
-      setTimeout(() => history.go(-2), 60);
+      let gone = false;
+      window.addEventListener('pagehide', () => { gone = true; }, { once: true });
+      setTimeout(() => { if (!gone) history.go(-2); }, 250);
+      setTimeout(() => {
+        if (gone || document.hidden) return;
+        if (box) box.hidden = true;
+        if (history.state && history.state.agGuard) history.back();
+        const n = document.createElement('div');
+        n.className = 'xq-toast'; n.setAttribute('role', 'status');
+        n.textContent = t('휴대폰의 뒤로가기 버튼을 한 번 더 누르면 닫힙니다.');
+        document.body.appendChild(n);
+        setTimeout(() => n.remove(), 4000);
+      }, 900);
     };
     const ask = () => {
       if (box) { box.hidden = false; box.querySelector('.xq-stay').focus(); return; }
@@ -86,8 +101,9 @@
     // 휴대폰 브라우저(크롬·카톡 등)는 사용자가 화면을 누르기 전에 만든 기록을 '뒤로가기'에서 건너뜀.
     // 그래서 화면을 처음 누르고 뗀 순간(터치·클릭이 '사용자 동작'으로 인정되는 때) 보호용 기록을 만든다.
     let armed = !!(history.state && history.state.agGuard), wasGuard = armed;
-    const arm = () => {
+    const arm = ev => {
       if (armed || leaving) return;
+      if (ev && ev.target && ev.target.closest && ev.target.closest('.xq-close')) return; // '닫기'를 누를 때는 다시 막지 않음
       armed = true;
       wasGuard = true;
       if (history.state && history.state.agGuard) { history.pushState({ agGuard: 1 }, ''); return; }
@@ -99,7 +115,7 @@
       if (leaving) return;
       // 뒤로가기로 맨 처음 기록에 닿으면: 확인창을 띄우고 보호 기록을 다시 만든다.
       // (뒤로가기는 '사용자 터치'로 치지 않는 브라우저가 있어, 다음 터치 때 한 번 더 만든다)
-      if (e.state && e.state.agBase) { history.pushState({ agGuard: 1 }, ''); armed = false; ask(); return; }
+      if (e.state && e.state.agBase) { armed = false; setTimeout(() => { if (!leaving) history.pushState({ agGuard: 1 }, ''); }, 0); ask(); return; }
       // 보호 기록이 두 겹일 때: 위 기록에서 아래 기록으로 내려와도 확인창을 띄움
       if (e.state && e.state.agGuard && !location.hash && wasGuard) ask();
       wasGuard = !!(e.state && e.state.agGuard);
