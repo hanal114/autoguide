@@ -110,7 +110,8 @@ async function route(req, res, url, p) {
   }
 
   // 준비중 모드 — 관계자 비밀번호 입력
-  const staffPw = String(d.settings.staffPw || '3944');
+  // 관계자 비밀번호 기본 4430 (예전 기본값 3944는 4430으로 바뀜)
+  const staffPw = String((d.settings.staffPw && d.settings.staffPw !== '3944') ? d.settings.staffPw : '4430');
   if (p === '/staff-login' && req.method === 'POST') {
     if (limited(ip)) return send(res, 429, V.maintenancePage(d.settings.phone || '1551-9335', '잠시 후 다시 시도하세요.'), 'text/html; charset=utf-8', { 'Cache-Control': 'no-store' });
     const b = await body(req);
