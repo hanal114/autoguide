@@ -149,7 +149,9 @@ async function route(req, res, url, p) {
     const SP = require('./lib/sampleprices'), w = SP.weight(m, g), unit = +d.settings.scrapUnit || 350, rate = +d.settings.scrapRate || 0.65;
     const man = v => Math.round(v / 10000);
     const web = require('./lib/scrapweb').get(SP.scrapClass(m, g));
-    const sc = web ? { scrap: web.rep, scrapLow: web.low, scrapHigh: web.high, scrapSrc: 'web', scrapClass: LC(web.label), scrapSources: web.sources.map(x => ({ ...x, name: L(x.name) })), scrapChecked: web.checked }
+    const ps = require('./lib/pricesheet').get(g.id, y);
+    const sc = ps ? { scrap: Math.round((ps.lo + ps.hi) / 2), scrapLow: ps.lo, scrapHigh: ps.hi, scrapSrc: 'sheet', scrapAlt: ps.alo ? [ps.alo, ps.ahi] : null }
+      : web ? { scrap: web.rep, scrapLow: web.low, scrapHigh: web.high, scrapSrc: 'web', scrapClass: LC(web.label), scrapSources: web.sources.map(x => ({ ...x, name: L(x.name) })), scrapChecked: web.checked }
       : { scrap: man(w * unit * rate), scrapLow: man(w * 330 * 0.5), scrapHigh: man(w * 400 * 0.85), scrapSrc: 'calc' };
     return send(res, 200, JSON.stringify({ model: L(m.name), maker: L(m.maker), gen: L(g.name), year: y, exportMax: top, real: real.length, sample: !real.length && !!list.length,
       weight: w, ...sc,
