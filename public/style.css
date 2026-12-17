@@ -1134,3 +1134,8 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .seat-row em{font-style:normal;font-weight:700}
 form .scrap-opt label.seat-in{display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:8px}
 form .scrap-opt .seat-row input{width:84px!important;margin:0}
+/* 구동 방식·승차 정원: 한 줄씩 */
+.scrap-opt{display:block}
+form .scrap-opt label.seat-in{display:block!important;margin:0 0 14px}
+.seat-lb{display:block;margin-bottom:8px}
+form .scrap-opt .seat-row{display:flex;align-items:center;gap:10px}
