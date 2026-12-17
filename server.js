@@ -193,7 +193,7 @@ async function route(req, res, url, p) {
     if (type === 'scrap') {
       const SC = V.SCRAP, pick = (k, list) => list.includes(b[k]) ? b[k] : '';
       const R = require('./lib/regions').byName(b.sido);
-      Object.assign(v, { year: /^(19|20)\d\d$|^1990년 이전$/.test(b.year || '') ? b.year : '', fuel: pick('fuel', SC.fuel), drive: pick('drive', SC.drive), alloy: pick('alloy', SC.alloy),
+      Object.assign(v, { year: /^(19|20)\d\d$|^1990년 이전$/.test(b.year || '') ? b.year : '', fuel: pick('fuel', SC.fuel), drive: pick('drive', SC.drive), alloy: pick('alloy', SC.alloy), wd: pick('wd', SC.wd), seats: clean(b.seats, 4).replace(/[^0-9]/g, '').slice(0, 2),
         sido: R ? R.short : '', sgg: R && R.sgg.includes(b.sgg) ? b.sgg : '', carNo: clean(b.carNo, 20), km: clean(b.km, 12).replace(/[^0-9]/g, ''),
         owner: pick('owner', SC.owner), lien: pick('lien', SC.lien), cond: [].concat(b.cond || []).filter(x => SC.cond.includes(x)), when: pick('when', SC.when) });
       if (!v.name || !v.phone || !v.car || !v.year || !v.fuel || !v.drive || !v.alloy || !v.sgg || b.agree !== '1') return send(res, 200, V.inquiryPage(type, user, { error: '필수 항목(차량명·연식·연료·운행 여부·알루미늄휠·지역)을 모두 고르고 동의해 주세요.', values: v }));
@@ -205,7 +205,7 @@ async function route(req, res, url, p) {
         const name = 's' + db.id() + '.' + (mm[1] === 'jpeg' ? 'jpg' : mm[1]); fs.writeFileSync(path.join(QD, name), buf); v.photos.push('/uploads/q/' + name);
       }
       v.car = `${v.car} · ${v.year}`;
-      v.content = [`연료 ${v.fuel} · ${v.drive} · 알루미늄휠 ${v.alloy}`, `지역 ${v.sido} ${v.sgg}`, v.carNo && `차량번호 ${v.carNo}`, v.km && `주행 ${Number(v.km).toLocaleString()}km`, v.owner && `명의 ${v.owner}`, v.lien && `압류·저당 ${v.lien}`, v.cond.length && `상태 ${v.cond.join(', ')}`, v.when && `희망 시기 ${v.when}`, v.content].filter(Boolean).join('\n');
+      v.content = [`연료 ${v.fuel} · ${v.drive} · 알루미늄휠 ${v.alloy}`, (v.wd || v.seats) && [v.wd && `구동 ${v.wd}`, v.seats && `${v.seats}인승`].filter(Boolean).join(' · '), `지역 ${v.sido} ${v.sgg}`, v.carNo && `차량번호 ${v.carNo}`, v.km && `주행 ${Number(v.km).toLocaleString()}km`, v.owner && `명의 ${v.owner}`, v.lien && `압류·저당 ${v.lien}`, v.cond.length && `상태 ${v.cond.join(', ')}`, v.when && `희망 시기 ${v.when}`, v.content].filter(Boolean).join('\n');
     }
     if (!v.name || !v.phone || !v.car || b.agree !== '1') return send(res, 200, V.inquiryPage(type, user, { error: '모든 항목을 입력하고 동의해 주세요.', values: v }));
     d.inquiries = d.inquiries || [];

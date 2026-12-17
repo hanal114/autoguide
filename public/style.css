@@ -1125,3 +1125,12 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .pmap figure{margin:12px 0 0;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px}
 .pmap img{display:block;width:100%;height:auto;border-radius:8px}
 .pmap figcaption{font-size:.9rem;color:var(--ink2);margin-top:8px;text-align:center}
+/* 폐차 상담: 구동 방식·승차 정원 (선택) */
+.scrap-opt{display:flex;flex-wrap:wrap;gap:6px 24px;align-items:flex-start}
+.scrap-opt .kind-pick{margin-right:0}
+.seat-in{display:flex;flex-direction:column;gap:6px;font-weight:700;margin:0 0 12px}
+.seat-row{display:inline-flex;align-items:center;gap:8px}
+.seat-row input{width:84px;text-align:center;font-size:1.05rem}
+.seat-row em{font-style:normal;font-weight:700}
+form .scrap-opt label.seat-in{display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:8px}
+form .scrap-opt .seat-row input{width:84px!important;margin:0}
