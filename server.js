@@ -135,24 +135,29 @@ async function route(req, res, url, p) {
   // 폐차 vs 수출 계산기
   if (p === '/api/calc-models') {
     const L = s2 => (i18n.cur() === 'ko' ? s2 : i18n.tr(s2, i18n.cur()));
-    const list = d.catalog.map(m => ({ s: m.slug, n: L(m.name), b: L(m.maker), c: m.category, g: m.generations.map(g => [g.id, L(g.name), g.years]) }));
+    const list = d.catalog.map(m => ({ s: m.slug, n: L(m.name), b: L(m.maker), c: m.category, g: m.generations.map(g => [g.id, L(g.name), g.years]) }))
+      .concat([...require('./lib/pricesheet').ONLY.values()].map(m => ({ s: m.slug, n: L(m.name), b: L(m.maker), c: m.category, g: m.gens.map(g => [g.id, L(g.name), g.years]) })));
     return send(res, 200, JSON.stringify(list), 'application/json; charset=utf-8', { 'Cache-Control': 'public, max-age=600' });
   }
   if (p === '/api/calc') {
     const m = db.model(q.m || ''), g = m && db.genOf(m, q.g || ''), y = parseInt(q.y, 10);
     const lang = i18n.cur(), L = s2 => (lang === 'ko' ? s2 : i18n.tr(s2, lang));
+    // 단가표에만 있는 차: 폐차 시세만 있고 수출 시세는 없음
+    const om = require('./lib/pricesheet').ONLY.get(q.m || ''), og = om && om.gens.find(x => x.id === q.g);
+    if (og && (og.years.length ? og.years.includes(y) : y === 0)) {
+      const inq = '/inquiry?type=scrap';
+      return send(res, 200, JSON.stringify({ model: L(om.name), maker: L(om.maker), gen: L(og.name), year: y, exportMax: 0, real: 0, sample: false,
+        scrap: Math.round((og.lo + og.hi) / 2), scrapLow: og.lo, scrapHigh: og.hi, scrapSrc: 'sheet', scrapAlt: og.alo ? [og.alo, og.ahi] : null, url: inq, quote: inq }), 'application/json; charset=utf-8', { 'Cache-Control': 'no-store' });
+    }
     const CLS = { '경차': ['Compact', 'Малолитражка', 'سيارة صغيرة'], '소형·중형 승용·소형 SUV': ['Small/mid car, small SUV', 'Малый/средний легковой, малый SUV', 'سيارة صغيرة/متوسطة، SUV صغيرة'], '대형 승용·중대형 SUV': ['Large car, mid/large SUV', 'Большой легковой, средний/большой SUV', 'سيارة كبيرة، SUV متوسطة/كبيرة'], '1톤 화물(포터·봉고급)': ['1-ton truck (Porter/Bongo class)', 'Грузовик 1 т (класс Porter/Bongo)', 'شاحنة 1 طن (فئة Porter/Bongo)'], '승합(스타렉스급)': ['Van (Starex class)', 'Минивэн (класс Starex)', 'فان (فئة Starex)'] };
     const LC = c => (lang === 'ko' || !CLS[c] ? c : CLS[c][i18n.LANGS[lang].idx]);
     if (!m || !g || !g.years.includes(y)) return send(res, 400, JSON.stringify({ error: lang === 'ko' ? '차종·세대·연식을 선택하세요.' : 'Please choose the model, generation and year.' }), 'application/json; charset=utf-8');
     const list = db.adsFor(m.id, g.id, y), real = list.filter(a => !a.sample);
     const top = real.length ? Math.max(...real.map(a => a.price)) : list.length ? Math.max(...list.map(a => a.price)) : 0;
-    const SP = require('./lib/sampleprices'), w = SP.weight(m, g), unit = +d.settings.scrapUnit || 350, rate = +d.settings.scrapRate || 0.65;
-    const man = v => Math.round(v / 10000);
-    const web = require('./lib/scrapweb').get(SP.scrapClass(m, g));
+    const SP = require('./lib/sampleprices'), w = SP.weight(m, g);
     const ps = require('./lib/pricesheet').get(g.id, y);
     const sc = ps ? { scrap: Math.round((ps.lo + ps.hi) / 2), scrapLow: ps.lo, scrapHigh: ps.hi, scrapSrc: 'sheet', scrapAlt: ps.alo ? [ps.alo, ps.ahi] : null }
-      : web ? { scrap: web.rep, scrapLow: web.low, scrapHigh: web.high, scrapSrc: 'web', scrapClass: LC(web.label), scrapSources: web.sources.map(x => ({ ...x, name: L(x.name) })), scrapChecked: web.checked }
-      : { scrap: man(w * unit * rate), scrapLow: man(w * 330 * 0.5), scrapHigh: man(w * 400 * 0.85), scrapSrc: 'calc' };
+      : { scrap: 0, scrapLow: 0, scrapHigh: 0, scrapSrc: 'none' };
     return send(res, 200, JSON.stringify({ model: L(m.name), maker: L(m.maker), gen: L(g.name), year: y, exportMax: top, real: real.length, sample: !real.length && !!list.length,
       weight: w, ...sc,
       url: `/car/${m.slug}/${g.id}/${y}`, quote: `/quote/new?model=${encodeURIComponent(m.slug)}&gen=${encodeURIComponent(g.id)}&year=${y}` }), 'application/json; charset=utf-8', { 'Cache-Control': 'no-store' });

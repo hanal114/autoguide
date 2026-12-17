@@ -570,12 +570,12 @@ document.querySelectorAll('[data-slider]').forEach(function (sl) {
     var v = norm(inp.value); cur = null;
     for (var i = 0; i < models.length; i++) if (norm(models[i].n) === v) { cur = models[i]; break; }
     if (!cur && v.length >= 2) for (var j = 0; j < models.length; j++) if (norm(models[j].n).indexOf(v) === 0) { cur = models[j]; break; }
-    gs.innerHTML = cur ? cur.g.map(function (g) { return '<option value="' + g[0] + '">' + g[1] + ' (' + g[2][0] + '~' + g[2][g[2].length - 1] + ')</option>'; }).join('') : '<option value="">' + t('차종을 먼저 고르세요') + '</option>';
+    gs.innerHTML = cur ? cur.g.map(function (g) { return '<option value="' + g[0] + '">' + g[1] + (g[2].length ? ' (' + g[2][0] + '~' + g[2][g[2].length - 1] + ')' : '') + '</option>'; }).join('') : '<option value="">' + t('차종을 먼저 고르세요') + '</option>';
     gs.disabled = !cur; if (cur) gs.selectedIndex = cur.g.length - 1; years();
   }
   function years() {
     var g = cur && cur.g.filter(function (x) { return x[0] === gs.value; })[0];
-    ys.innerHTML = g ? g[2].slice().reverse().map(function (y) { return '<option>' + y + '</option>'; }).join('') : '<option value="">' + t('세대를 먼저 고르세요') + '</option>';
+    ys.innerHTML = g && !g[2].length ? '<option value="0">' + t('전 연식 (단가표 기준)') + '</option>' : g ? g[2].slice().reverse().map(function (y) { return '<option>' + y + '</option>'; }).join('') : '<option value="">' + t('세대를 먼저 고르세요') + '</option>';
     ys.disabled = !g;
   }
   inp.addEventListener('input', function () { load().then(pick); });
@@ -585,19 +585,23 @@ document.querySelectorAll('[data-slider]').forEach(function (sl) {
   function range(a, b) { return FOREIGN ? won(a) + ' – ' + won(b) : a + '~' + b + '만원'; }
   function show(d) {
     var gap = d.exportMax - d.scrap, times = d.scrap > 0 ? Math.round(d.exportMax / d.scrap * 10) / 10 : 0;
-    var label = d.real ? tf('수출업자 {n}곳 공개 최고가', { n: d.real }) : d.sample ? t('참고 시세') : t('아직 공개된 매입가 없음');
+    var label = d.real ? tf('수출업자 {n}곳 공개 최고가', { n: d.real }) : d.sample ? t('참고 시세') : t('등록된 수출 매입가 없음');
+    var noS = d.scrapSrc === 'none', noE = !d.exportMax, yl = d.year ? tf('{year}년식', { year: d.year }) : t('전 연식');
     var max = Math.max(d.exportMax, d.scrapHigh, 1);
-    var scrapNote = d.scrapSrc === 'sheet' ? tf('제휴 폐차업체 매입 단가 {range}', { range: range(d.scrapLow, d.scrapHigh) }) + (d.scrapAlt ? ' · ' + tf('LPG·디젤 {range}', { range: range(d.scrapAlt[0], d.scrapAlt[1]) }) : '') : d.scrapSrc === 'web' ? tf('웹 시세 · {cls} {range}', { cls: d.scrapClass, range: range(d.scrapLow, d.scrapHigh) }) : tf('계산값 · {range} · 공차중량 약 {w}kg 기준', { range: range(d.scrapLow, d.scrapHigh), w: d.weight.toLocaleString() });
-    var gapHtml = d.exportMax > d.scrapHigh ? '<p class="calc-gap">' + tf('폐차보다 <b>약 {gap} 더</b>{times} 받을 수 있어요', { gap: won(gap), times: times >= 2 ? tf(' (약 {t}배)', { t: times }) : '' }) + (d.sample ? ' <small>' + t('(참고 시세 기준)') + '</small>' : '') + '</p>'
+    var scrapNote = d.scrapSrc === 'sheet' ? tf('제휴 폐차업체 매입 단가 {range}', { range: range(d.scrapLow, d.scrapHigh) }) + (d.scrapAlt ? ' · ' + tf('LPG·디젤 {range}', { range: range(d.scrapAlt[0], d.scrapAlt[1]) }) : '') : noS ? t('제휴 폐차업체 단가표에 없는 차량') : d.scrapSrc === 'web' ? tf('웹 시세 · {cls} {range}', { cls: d.scrapClass, range: range(d.scrapLow, d.scrapHigh) }) : tf('계산값 · {range} · 공차중량 약 {w}kg 기준', { range: range(d.scrapLow, d.scrapHigh), w: d.weight.toLocaleString() });
+    var gapHtml = noS && noE ? '<p class="calc-gap calc-gap-s">' + t('폐차·수출 시세가 모두 없는 차량입니다. 가격확정 요청으로 실제 매입가를 받아 보세요.') + '</p>'
+      : noS ? '<p class="calc-gap calc-gap-s">' + t('수출 시세만 있고 폐차 시세는 없는 차량입니다.') + '</p>'
+      : noE ? '<p class="calc-gap calc-gap-s">' + t('폐차 시세만 있고 수출 시세는 없는 차량입니다. 수출 가능 여부는 상담으로 확인하세요.') + '</p>'
+      : d.exportMax > d.scrapHigh ? '<p class="calc-gap">' + tf('폐차보다 <b>약 {gap} 더</b>{times} 받을 수 있어요', { gap: won(gap), times: times >= 2 ? tf(' (약 {t}배)', { t: times }) : '' }) + (d.sample ? ' <small>' + t('(참고 시세 기준)') + '</small>' : '') + '</p>'
       : d.exportMax ? '<p class="calc-gap calc-gap-s">' + t('이 차는 폐차와 큰 차이가 없을 수 있어요. 가격확정 요청으로 실제 매입가를 받아 보세요.') + '</p>' : '';
     var srcHtml = d.scrapSrc === 'sheet' ? '<p class="calc-src">' + t('폐차 가격: 제휴 폐차업체 단가표 기준(정품촉매·알루미늄휠·수도권·운행 가능 차량). 철휠 -5만원, 지방 탁송비 -5만~15만원, 엔진불량·견인 차량은 별도 상담.') + '</p>' : d.scrapSrc === 'web' ? '<p class="calc-src">' + tf('폐차 시세 출처: {list} ({date} 확인)', { list: d.scrapSources.map(function (x) { return '<a href="' + x.url + '" target="_blank" rel="noopener nofollow">' + x.name + '</a>'; }).join(', '), date: d.scrapChecked }) + '</p>' : '';
-    out.innerHTML = '<p class="calc-car">' + d.maker + ' ' + d.model + ' · ' + d.gen + ' · ' + tf('{year}년식', { year: d.year }) + '</p>' +
-      '<div class="calc-bars"><div class="cb cb-scrap"><span>' + t('폐차하면') + '</span><div class="bar"><i style="width:' + Math.max(4, d.scrap / max * 100) + '%"></i></div><b>' + tf('약 {v}', { v: won(d.scrap) }) + '</b><small>' + scrapNote + '</small></div>' +
-      '<div class="cb cb-exp"><span>' + t('수출로 팔면') + '</span><div class="bar"><i style="width:' + (d.exportMax ? Math.max(4, d.exportMax / max * 100) : 0) + '%"></i></div><b>' + (d.exportMax ? won(d.exportMax) : t('가격확정 요청으로 확인')) + '</b><small>' + label + '</small></div></div>' +
+    out.innerHTML = '<p class="calc-car">' + d.maker + ' ' + d.model + ' · ' + d.gen + ' · ' + yl + '</p>' +
+      '<div class="calc-bars"><div class="cb cb-scrap"><span>' + t('폐차하면') + '</span><div class="bar"><i style="width:' + (noS ? 0 : Math.max(4, d.scrap / max * 100)) + '%"></i></div><b>' + (noS ? t('시세 없음') : tf('약 {v}', { v: won(d.scrap) })) + '</b><small>' + scrapNote + '</small></div>' +
+      '<div class="cb cb-exp"><span>' + t('수출로 팔면') + '</span><div class="bar"><i style="width:' + (d.exportMax ? Math.max(4, d.exportMax / max * 100) : 0) + '%"></i></div><b>' + (d.exportMax ? won(d.exportMax) : t('시세 없음')) + '</b><small>' + label + '</small></div></div>' +
       gapHtml + srcHtml + '<div class="calc-acts"><a class="btn btn-gold" href="' + BASE + d.quote + '">' + t('사진 올리고 확정 매입가 받기') + '</a><a class="btn btn-line" href="' + BASE + d.url + '">' + t('매입가·조건 자세히') + '</a><button type="button" class="btn btn-line" data-share>' + t('결과 공유') + '</button></div>';
     out.hidden = false;
     var sb = out.querySelector('[data-share]'), link = location.origin + BASE + '/?calc=' + encodeURIComponent(cur.s + '|' + gs.value + '|' + d.year) + '#calc';
-    var text = tf('{model} {year}년식, 폐차하면 약 {scrap}{exp} — 오토가이드에서 확인', { model: d.model, year: d.year, scrap: won(d.scrap), exp: d.exportMax ? tf(' / 수출로 팔면 {x}', { x: won(d.exportMax) }) : '' });
+    var text = tf('{model} {year}년식, 폐차하면 약 {scrap}{exp} — 오토가이드에서 확인', { model: d.model, year: d.year || t('전 연식'), scrap: noS ? t('시세 없음') : won(d.scrap), exp: d.exportMax ? tf(' / 수출로 팔면 {x}', { x: won(d.exportMax) }) : '' });
     sb.onclick = function () { if (navigator.share) navigator.share({ title: t('폐차 vs 수출 비교'), text: text, url: link }).catch(function () {}); else if (navigator.clipboard) navigator.clipboard.writeText(text + ' ' + link).then(function () { sb.textContent = t('링크 복사됨'); }); };
     if (window.gtag) gtag('event', 'calc', { model: cur.s, year: d.year });
   }
