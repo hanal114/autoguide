@@ -1142,3 +1142,8 @@ form .scrap-opt .seat-row{display:flex;align-items:center;gap:10px}
 /* 승차 정원 칸을 2륜·4륜 버튼과 같은 높이로 */
 .scrap-opt .kind-opt span{box-sizing:border-box;min-height:46px;display:inline-flex;align-items:center;justify-content:center}
 form .scrap-opt .seat-row input{box-sizing:border-box!important;height:46px!important;min-height:0!important;padding:0 10px!important;border-radius:8px!important;font-size:15.8px!important}
+
+/* 두 줄 버튼: 위 작은 대상 문구 + 아래 본문 */
+.btn.btn-2l{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;line-height:1.3;padding-top:11px;padding-bottom:11px;height:auto;text-align:center}
+.btn-2l br{display:none}
+.btn-2l .btn-for{font-size:.74em;font-weight:600;opacity:.82;letter-spacing:.01em}
