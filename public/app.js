@@ -512,9 +512,10 @@
 // 영상 좌우 넘기기
 document.querySelectorAll('[data-slider]').forEach(function (sl) {
   var tr = sl.querySelector('.vid-track'), items = tr.children, dots = sl.querySelectorAll('.vs-dots button'), prev = sl.querySelector('.vs-prev'), next = sl.querySelector('.vs-next');
-  function idx() { var w = items[0].getBoundingClientRect().width + 14; return Math.round(tr.scrollLeft / w); }
-  function go(i) { i = Math.max(0, Math.min(items.length - 1, i)); tr.scrollTo({ left: items[i].offsetLeft - tr.offsetLeft, behavior: 'smooth' }); }
-  function upd() { var i = idx(), max = tr.scrollWidth - tr.clientWidth - 4; dots.forEach(function (d, k) { d.classList.toggle('on', k === i); }); prev.disabled = tr.scrollLeft < 4; next.disabled = tr.scrollLeft >= max; }
+  // 가운데 정렬: 트랙 중심에 가장 가까운 영상이 현재 영상
+  function idx() { var c = tr.getBoundingClientRect(), mid = c.left + c.width / 2, best = 0, bd = 1e9; [].forEach.call(items, function (it, k) { var r = it.getBoundingClientRect(), d = Math.abs(r.left + r.width / 2 - mid); if (d < bd) { bd = d; best = k; } }); return best; }
+  function go(i) { i = Math.max(0, Math.min(items.length - 1, i)); var it = items[i]; tr.scrollTo({ left: it.offsetLeft - tr.offsetLeft - (tr.clientWidth - it.offsetWidth) / 2, behavior: 'smooth' }); }
+  function upd() { var i = idx(), max = tr.scrollWidth - tr.clientWidth - 4; dots.forEach(function (d, k) { d.classList.toggle('on', k === i); }); prev.disabled = i === 0; next.disabled = i === items.length - 1; }
   prev.addEventListener('click', function () { go(idx() - 1); }); next.addEventListener('click', function () { go(idx() + 1); });
   dots.forEach(function (d, k) { d.addEventListener('click', function () { go(k); }); });
   var t; tr.addEventListener('scroll', function () { clearTimeout(t); t = setTimeout(function () { upd(); [].forEach.call(tr.querySelectorAll('video'), function (v) { var r = v.getBoundingClientRect(), tr2 = tr.getBoundingClientRect(); if (!v.paused && (r.right < tr2.left + 20 || r.left > tr2.right - 20)) v.pause(); }); }, 80); }, { passive: true });
