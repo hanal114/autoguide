@@ -1151,3 +1151,5 @@ form .scrap-opt .seat-row input{box-sizing:border-box!important;height:46px!impo
 /* 영상 아래 바이어·수출업자 광고 등록 카드 */
 .ad-sec{padding:24px 0}
 .promo-sec.ad-sec .promo-t{margin:0 0 16px!important}
+
+.qwarn+.qwarn{margin-top:10px}
