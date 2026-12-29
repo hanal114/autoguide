@@ -1154,10 +1154,8 @@ form .scrap-opt .seat-row input{box-sizing:border-box!important;height:46px!impo
 
 .qwarn+.qwarn{margin-top:10px}
 
-/* 영상 슬라이더: 가운데 정렬, 양옆 영상이 살짝 보이고 넘겨서 보기 */
-.vid-track{scroll-snap-type:x mandatory;padding-left:calc(50% - min(360px,32vw));padding-right:calc(50% - min(360px,32vw))}
-.vid-track .vid{flex:0 0 min(720px,64vw);scroll-snap-align:center;scroll-snap-stop:always}
-@media(max-width:900px){
-  .vid-track{margin:0 -20px;padding-left:9vw;padding-right:9vw;gap:12px}
-  .vid-track .vid{flex:0 0 82vw}
-}
+/* 영상 슬라이더: 한 번에 한 편만 정가운데, 좌우로 넘겨 보기 */
+.vid-slider{max-width:760px;margin-left:auto;margin-right:auto}
+.vid-track{scroll-snap-type:x mandatory;padding-left:0;padding-right:0;gap:20px}
+.vid-track .vid{flex:0 0 100%;scroll-snap-align:center;scroll-snap-stop:always}
+@media(min-width:901px){.vs-prev{left:-56px}.vs-next{right:-56px}}
