@@ -1159,3 +1159,11 @@ form .scrap-opt .seat-row input{box-sizing:border-box!important;height:46px!impo
 .vid-track{scroll-snap-type:x mandatory;padding-left:0;padding-right:0;gap:20px}
 .vid-track .vid{flex:0 0 100%;scroll-snap-align:center;scroll-snap-stop:always}
 @media(min-width:901px){.vs-prev{left:-56px}.vs-next{right:-56px}}
+
+/* 바이어·수출업자 광고 등록 카드: 짙은 남색 그라데이션 + 은은한 주황빛 */
+.ad-sec .promo{position:relative;overflow:hidden;color:#F7F5F0;border:1px solid rgba(242,137,91,.35);
+  background:radial-gradient(120% 90% at 100% 0%,rgba(226,84,27,.28) 0%,rgba(226,84,27,0) 55%),radial-gradient(90% 80% at 0% 100%,rgba(214,175,92,.16) 0%,rgba(214,175,92,0) 60%),linear-gradient(135deg,#1E2C3A 0%,#14202B 55%,#0E1720 100%);
+  box-shadow:0 14px 34px rgba(20,32,43,.28),inset 0 1px 0 rgba(255,255,255,.06)}
+.promo-sec.ad-sec .promo-t{color:#fff}
+.ad-sec .btn-dark{background:linear-gradient(180deg,#F26B2E,#E2541B);color:#fff;border:0;box-shadow:0 6px 16px rgba(226,84,27,.35)}
+.ad-sec .btn-dark .btn-for{color:#FFE3D4;opacity:1}
