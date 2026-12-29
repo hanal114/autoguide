@@ -1173,3 +1173,12 @@ form .scrap-opt .seat-row input{box-sizing:border-box!important;height:46px!impo
 .ad-sec .ad-emoji{margin:0 0 12px;font-size:2.4rem;line-height:1;letter-spacing:.18em;filter:drop-shadow(0 4px 10px rgba(0,0,0,.35))}
 body.home .promo-sec.ad-sec .promo-t{font-size:1.3rem!important;margin:0 0 18px!important;text-align:center;letter-spacing:-.01em}
 body.home .promo-sec.ad-sec .promo .btn{margin-top:0}
+
+/* 첫 카드(찐 최고가): 광고 등록 카드와 같은 고급 남색 배경 + 이모지, 가운데 정렬 */
+body.home .top-sec .promo{position:relative;overflow:hidden;text-align:center;padding:34px 24px 28px;color:#F7F5F0;border:1px solid rgba(214,175,92,.45);
+  background:radial-gradient(110% 85% at 0% 0%,rgba(214,175,92,.24) 0%,rgba(214,175,92,0) 55%),radial-gradient(100% 80% at 100% 100%,rgba(226,84,27,.26) 0%,rgba(226,84,27,0) 60%),linear-gradient(150deg,#1E2C3A 0%,#14202B 55%,#0E1720 100%);
+  box-shadow:0 14px 34px rgba(20,32,43,.28),inset 0 1px 0 rgba(255,255,255,.06)}
+body.home .top-sec .ad-emoji{margin:0 0 12px;font-size:2.4rem;line-height:1;letter-spacing:.18em;filter:drop-shadow(0 4px 10px rgba(0,0,0,.35))}
+body.home .top-sec .promo-t{color:#fff;text-align:center}
+body.home .top-sec .promo-t b{color:#F2895B}
+body.home .top-sec .promo-s{color:#C9D2DB!important;text-align:center;margin-bottom:20px!important}
