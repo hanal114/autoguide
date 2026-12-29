@@ -1167,3 +1167,9 @@ form .scrap-opt .seat-row input{box-sizing:border-box!important;height:46px!impo
 .promo-sec.ad-sec .promo-t{color:#fff}
 .ad-sec .btn-dark{background:linear-gradient(180deg,#F26B2E,#E2541B);color:#fff;border:0;box-shadow:0 6px 16px rgba(226,84,27,.35)}
 .ad-sec .btn-dark .btn-for{color:#FFE3D4;opacity:1}
+
+/* 광고 등록 카드: 가운데 정렬, 작은 제목, 넉넉한 크기 + 이모지 */
+.ad-sec .promo{text-align:center;padding:34px 24px 28px}
+.ad-sec .ad-emoji{margin:0 0 12px;font-size:2.4rem;line-height:1;letter-spacing:.18em;filter:drop-shadow(0 4px 10px rgba(0,0,0,.35))}
+body.home .promo-sec.ad-sec .promo-t{font-size:1.3rem!important;margin:0 0 18px!important;text-align:center;letter-spacing:-.01em}
+body.home .promo-sec.ad-sec .promo .btn{margin-top:0}
