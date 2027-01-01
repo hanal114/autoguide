@@ -616,3 +616,12 @@ document.querySelectorAll('[data-slider]').forEach(function (sl) {
   if (pre) { var a = pre.split('|'); load().then(function () { cur = models.filter(function (m) { return m.s === a[0]; })[0]; if (!cur) return; inp.value = cur.n; pick(); gs.value = a[1]; years(); ys.value = a[2]; run(); f.parentNode.scrollIntoView(); }); }
 })();
 
+// 홈: 광고 등록 카드 높이를 첫 카드(찐 최고가)와 똑같이 맞춤
+(function () {
+  var a = document.querySelector('.top-sec .promo'), b = document.querySelector('.ad-sec .promo');
+  if (!a || !b) return;
+  function sync() { b.style.minHeight = ''; b.style.minHeight = a.getBoundingClientRect().height + 'px'; }
+  sync(); window.addEventListener('load', sync); window.addEventListener('resize', sync);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(sync);
+  setTimeout(sync, 600);
+})();
