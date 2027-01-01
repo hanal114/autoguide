@@ -1191,3 +1191,16 @@ body.home .promo-sec .btn.btn-big{min-height:68px!important;font-size:clamp(1.2r
 /* 두 카드 문장 크기·색 통일 */
 body.home .promo-sec.ad-sec .promo-t,body.home .top-sec .promo-t{font-size:clamp(1.35rem,6.2vw,1.65rem)!important;margin:0 0 4px!important;text-align:center}
 body.home .promo-sec.ad-sec .promo-s,body.home .top-sec .promo-s{color:#C9D2DB!important;text-align:center;font-size:clamp(1rem,4.4vw,1.15rem)!important;margin:0 0 20px!important;font-weight:500}
+
+/* 홈 두 카드: 제휴 사이트(CAR114) 배너와 같은 형식 - 왼쪽 위 태그, 오른쪽 위 이모지, 굵은 테두리와 그림자 */
+body.home .promo-sec .pbanner.pb-home{margin-top:0;color:#16202A}
+body.home .pb-top{background-color:#FFC49B}
+body.home .pb-top .pb-tag{color:#FFC49B}
+body.home .pb-top .pb-brand b{color:#C2410C}
+body.home .pb-ad{background-color:#B9C8F4}
+body.home .pb-ad .pb-tag{color:#B9C8F4}
+body.home .pb-home .pb-brand{display:block;font-weight:900;letter-spacing:-.04em;line-height:1.15;white-space:nowrap;font-size:min(2.6rem,8.6cqi)!important}
+body.home .pb-ad .pb-brand{font-size:min(2.6rem,8cqi)!important}
+body.home .pb-home .pb-go{text-decoration:none}
+body.home .pb-home .pb-go:hover{filter:brightness(1.15)}
+body.home .pbanner.pb-home:hover{transform:none}
